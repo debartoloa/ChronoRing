@@ -1,21 +1,21 @@
 {
-  "version": "1.5.3",
-  "release_notes": "Aggiornamento automatico OTA da GitHub con Manifest JSON (OtaUpdater, WebServerHandler, export_firmwares.py):",
+  "version": "1.6.0",
+  "release_notes": "Sistema Audio Multi-Traccia per Filodiffusione Scolastica PA (AudioManager): | Web UI & API (WebServerHandler): selettore suono per singola fascia oraria (audio_profile), controllo manuale con regolazione volume, Antepri...",
   "targets": {
     "freenove_esp32s3_display": {
       "file": "chronoring_freenove_esp32s3_display.bin",
       "url": "https://raw.githubusercontent.com/debartoloa/ChronoRing/main/firmware/chronoring_freenove_esp32s3_display.bin",
-      "size": 1664480
+      "size": 1702560
     },
     "esp32_classic_headless": {
       "file": "chronoring_esp32_classic_headless.bin",
       "url": "https://raw.githubusercontent.com/debartoloa/ChronoRing/main/firmware/chronoring_esp32_classic_headless.bin",
-      "size": 1276992
+      "size": 1315792
     },
     "esp32_c3_headless": {
       "file": "chronoring_esp32c3_headless.bin",
       "url": "https://raw.githubusercontent.com/debartoloa/ChronoRing/main/firmware/chronoring_esp32c3_headless.bin",
-      "size": 1325312
+      "size": 1369872
     }
   }
 }

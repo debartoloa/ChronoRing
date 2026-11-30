@@ -6,6 +6,7 @@
 #include "network/network_manager.h"
 #include "network/weather_service.h"
 #include "network/ota_updater.h"
+#include "audio/audio_manager.h"
 #include "scheduler/scheduler.h"
 #include "network/web_server_handler.h"
 #include "gui/gui_manager.h"
@@ -82,7 +83,8 @@ void setup() {
         WeatherService::begin();
     }
 
-    // 7. Avvio Scheduler Settimanale della Campanella (Task FreeRTOS a 1 Hz)
+    // 7. Avvio Audio Filodiffusione e Scheduler Settimanale della Campanella (Task FreeRTOS a 1 Hz)
+    AudioManager::begin();
     Scheduler::begin();
 
     // 8. Avvio Web Server Locale sulla Porta 80 + Dashboard + Pagina OTA (/update)

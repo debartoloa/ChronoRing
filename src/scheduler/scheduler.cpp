@@ -2,6 +2,7 @@
 #include "../hardware_pins.h"
 #include "../config_manager.h"
 #include "../relay_controller.h"
+#include "../audio/audio_manager.h"
 #include "../network/network_manager.h"
 
 TaskHandle_t Scheduler::_schedulerTaskHandle = nullptr;
@@ -86,10 +87,14 @@ void Scheduler::checkAndTriggerBell() {
             snprintf(_lastTriggeredStr, sizeof(_lastTriggeredStr), "%02d:%02d (%s)",
                      timeinfo.tm_hour, timeinfo.tm_min, lbl);
 
-            Serial.printf("[SCHEDULER] >>> SQUILLO AUTOMATICO '%s' DELLE %02d:%02d (Durata: %u ms) <<<\n",
-                          lbl, timeinfo.tm_hour, timeinfo.tm_min, cfg.relayPulseMs);
+            Serial.printf("[SCHEDULER] >>> SQUILLO AUTOMATICO '%s' DELLE %02d:%02d (Profilo=%u, Durata=%u ms) <<<\n",
+                          lbl, timeinfo.tm_hour, timeinfo.tm_min, item.audioProfile, cfg.relayPulseMs);
 
-            RelayController::trigger(cfg.relayPulseMs);
+            if (item.audioProfile == 0) {
+                RelayController::trigger(cfg.relayPulseMs);
+            } else {
+                AudioManager::play(static_cast<AudioProfile>(item.audioProfile), false);
+            }
             break;
         }
     }

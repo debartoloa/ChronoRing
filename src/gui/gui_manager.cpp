@@ -3,6 +3,7 @@
 #include "../hardware_pins.h"
 #include "../config_manager.h"
 #include "../relay_controller.h"
+#include "../audio/audio_manager.h"
 #include "../network/network_manager.h"
 #include "../network/weather_service.h"
 #include "../scheduler/scheduler.h"
@@ -949,11 +950,35 @@ void GuiManager::refreshDynamicData() {
         setLabelTextIfChanged(_lblWifiStatus, LV_SYMBOL_WARNING " NoNet");
     }
 
-    if (!_lastAppliedSuspended) {
-        String evLabel, evCountdown;
-        Scheduler::getNextBellDetails(evLabel, evCountdown);
-        setLabelTextIfChanged(_lblEventTitle, evLabel.c_str());
-        setLabelTextIfChanged(_lblEventSub,   evCountdown.c_str());
+    AudioStatus ast = AudioManager::getStatus();
+    if (ast.state == AudioState::PLAYING) {
+        setLabelTextIfChanged(_lblEventTitle, "Riproduzione in corso:");
+        setLabelTextIfChanged(_lblEventSub,   AudioManager::profileToName(ast.activeProfile));
+        if (_btnRingNow) {
+            lv_obj_set_style_bg_color(_btnRingNow, lv_color_hex(0xDC2626), LV_PART_MAIN | LV_STATE_DEFAULT);
+            lv_obj_t* lbl = lv_obj_get_child(_btnRingNow, 0);
+            if (lbl) setLabelTextIfChanged(lbl, LV_SYMBOL_STOP " STOP");
+        }
+    } else if (ast.state == AudioState::ERROR) {
+        setLabelTextIfChanged(_lblEventTitle, "Errore Audio PA:");
+        setLabelTextIfChanged(_lblEventSub,   strlen(ast.errorMsg) > 0 ? ast.errorMsg : "File .wav mancante");
+        if (_btnRingNow) {
+            lv_obj_set_style_bg_color(_btnRingNow, lv_color_hex(0x0284C7), LV_PART_MAIN | LV_STATE_DEFAULT);
+            lv_obj_t* lbl = lv_obj_get_child(_btnRingNow, 0);
+            if (lbl) setLabelTextIfChanged(lbl, LV_SYMBOL_BELL " SUONA");
+        }
+    } else {
+        if (_btnRingNow) {
+            lv_obj_set_style_bg_color(_btnRingNow, lv_color_hex(0x0284C7), LV_PART_MAIN | LV_STATE_DEFAULT);
+            lv_obj_t* lbl = lv_obj_get_child(_btnRingNow, 0);
+            if (lbl) setLabelTextIfChanged(lbl, LV_SYMBOL_BELL " SUONA");
+        }
+        if (!_lastAppliedSuspended) {
+            String evLabel, evCountdown;
+            Scheduler::getNextBellDetails(evLabel, evCountdown);
+            setLabelTextIfChanged(_lblEventTitle, evLabel.c_str());
+            setLabelTextIfChanged(_lblEventSub,   evCountdown.c_str());
+        }
     }
 
     WeatherData wd = WeatherService::getWeatherData();
@@ -1026,9 +1051,13 @@ void GuiManager::refreshDynamicData() {
 void GuiManager::onRingNowClicked(lv_event_t* e) {
     (void)e;
     if (!g_has_display) return;
-    uint32_t pulseMs = ConfigManager::getRelayPulseMs();
-    Serial.printf("[GUI] Pressione touch [SUONA ORA] -> Attivazione relè per %u ms\n", pulseMs);
-    RelayController::trigger(pulseMs);
+    if (AudioManager::isPlaying()) {
+        Serial.println("[GUI] Pressione touch [STOP] -> Arresto audio PA");
+        AudioManager::stop();
+    } else {
+        Serial.println("[GUI] Pressione touch [SUONA] -> Avvio profilo BELL_STANDARD");
+        AudioManager::play(AudioProfile::BELL_STANDARD, false);
+    }
     _lastTextRefreshMs = 0;
     refreshDynamicData();
 }

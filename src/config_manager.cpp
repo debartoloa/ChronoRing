@@ -147,6 +147,7 @@ void ConfigManager::loadDefaults(SystemConfig& cfg) {
     cfg.staticSubnet[0] = '\0';
     cfg.staticDns1[0] = '\0';
     cfg.staticDns2[0] = '\0';
+    cfg.audioVolume = 85;
     cfg.schedule.clear();
 
     // Orari scolastici predefiniti (Lun-Sab):
@@ -172,6 +173,7 @@ void ConfigManager::loadDefaults(SystemConfig& cfg) {
         item.minute = t.m;
         item.daysMask = DAYS_MON_TO_SAT_MASK;
         item.enabled = true;
+        item.audioProfile = 1; // BELL_STANDARD
         strlcpy(item.label, t.label, sizeof(item.label));
         cfg.schedule.push_back(item);
     }
@@ -318,6 +320,8 @@ bool ConfigManager::loadFromFileInternal() {
     strlcpy(_config.staticSubnet, doc["static_subnet"] | "", sizeof(_config.staticSubnet));
     strlcpy(_config.staticDns1, doc["static_dns1"] | "", sizeof(_config.staticDns1));
     strlcpy(_config.staticDns2, doc["static_dns2"] | "", sizeof(_config.staticDns2));
+    uint8_t rawVol = doc["audio_volume"] | 85;
+    _config.audioVolume = (rawVol > 100) ? 100 : rawVol;
 
     _config.schedule.clear();
     if (doc["schedule"].is<JsonArray>()) {
@@ -331,6 +335,8 @@ bool ConfigManager::loadFromFileInternal() {
                 item.minute = static_cast<uint8_t>(m);
                 item.daysMask = obj["days_mask"] | DAYS_MON_TO_SAT_MASK;
                 item.enabled = obj["enabled"] | true;
+                uint8_t ap = obj["audio_profile"] | 1;
+                item.audioProfile = (ap > 4) ? 1 : ap;
                 const char* lbl = obj["label"] | "Campanella";
                 if (strlen(lbl) == 0) {
                     lbl = "Campanella";
@@ -379,6 +385,7 @@ static void populateJsonFromConfig(JsonDocument& doc, const SystemConfig& cfg,
     doc["static_subnet"] = cfg.staticSubnet;
     doc["static_dns1"] = cfg.staticDns1;
     doc["static_dns2"] = cfg.staticDns2;
+    doc["audio_volume"] = cfg.audioVolume;
 
     JsonArray arr = doc["schedule"].to<JsonArray>();
     for (const auto& item : cfg.schedule) {
@@ -388,6 +395,7 @@ static void populateJsonFromConfig(JsonDocument& doc, const SystemConfig& cfg,
         obj["time"] = timeBuf;
         obj["days_mask"] = item.daysMask;
         obj["enabled"] = item.enabled;
+        obj["audio_profile"] = item.audioProfile;
         obj["label"] = (strlen(item.label) > 0) ? item.label : "Campanella";
     }
 }
@@ -939,6 +947,10 @@ bool ConfigManager::importConfigJson(const String& jsonStr, String& errorOut) {
     if (doc["static_dns2"].is<const char*>()) {
         strlcpy(newCfg.staticDns2, doc["static_dns2"] | "", sizeof(newCfg.staticDns2));
     }
+    if (!doc["audio_volume"].isNull()) {
+        uint8_t v = doc["audio_volume"] | 85;
+        newCfg.audioVolume = (v > 100) ? 100 : v;
+    }
 
     if (doc["schedule"].is<JsonArray>()) {
         std::vector<BellScheduleItem> parsed;
@@ -951,6 +963,8 @@ bool ConfigManager::importConfigJson(const String& jsonStr, String& errorOut) {
                 item.minute = static_cast<uint8_t>(m);
                 item.daysMask = obj["days_mask"] | DAYS_MON_TO_SAT_MASK;
                 item.enabled = obj["enabled"] | true;
+                uint8_t ap = obj["audio_profile"] | 1;
+                item.audioProfile = (ap > 4) ? 1 : ap;
                 String lblStr = String(obj["label"] | "Campanella");
                 lblStr.trim();
                 const char* finalLbl = lblStr.length() > 0 ? lblStr.c_str() : "Campanella";
@@ -1086,6 +1100,26 @@ String ConfigManager::getSchoolName() {
         xSemaphoreGive(_mutex);
     }
     return name;
+}
+
+bool ConfigManager::setAudioVolume(uint8_t vol) {
+    if (!_mutex) return false;
+    bool ok = false;
+    if (xSemaphoreTake(_mutex, portMAX_DELAY) == pdTRUE) {
+        _config.audioVolume = (vol > 100) ? 100 : vol;
+        ok = saveToFileInternal(_config);
+        xSemaphoreGive(_mutex);
+    }
+    return ok;
+}
+
+uint8_t ConfigManager::getAudioVolume() {
+    uint8_t v = 85;
+    if (_mutex && xSemaphoreTake(_mutex, portMAX_DELAY) == pdTRUE) {
+        v = (_config.audioVolume > 100) ? 100 : _config.audioVolume;
+        xSemaphoreGive(_mutex);
+    }
+    return v;
 }
 
 bool ConfigManager::hasSchoolLogo() {

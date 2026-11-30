@@ -3,6 +3,7 @@
 #include "weather_service.h"
 #include "ota_updater.h"
 #include "../hardware_pins.h"
+#include "../audio/audio_manager.h"
 #include "../config_manager.h"
 #include "../relay_controller.h"
 #include "../scheduler/scheduler.h"
@@ -232,10 +233,35 @@ static const char DASHBOARD_HTML[] PROGMEM = R"rawliteral(
   <!-- COMANDI RAPIDI & SOSPENSIONE -->
   <div class="card">
     <h2><span>⚡ Controllo Rapido Campanella</span></h2>
-    <div style="margin-bottom:20px;">
-      <button class="btn btn-gold" style="width:100%;justify-content:center;padding:16px;font-size:1.05rem;" onclick="ringNow()">
-        🔔 SUONA ORA (TEST MANUALE)
+    <div class="form-group" style="margin-bottom:12px;">
+      <label>Profilo Audio Manuale (Filodiffusione PA)</label>
+      <select id="manualAudioProfile">
+        <option value="1">🔔 Campanella Scolastica Standard</option>
+        <option value="2">🔔🔔🔔 3 Squilli Emergenza</option>
+        <option value="3">🚨 Sirena Emergenza Bitonale</option>
+        <option value="4">📢 Avviso Vocale Evacuazione</option>
+        <option value="0">⚡ Solo Relè (Senza Audio)</option>
+      </select>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">
+      <button id="btnPlayManual" class="btn btn-gold" style="flex:2;min-width:160px;justify-content:center;padding:14px;font-size:1rem;" onclick="playManualAudio()">
+        🔊 RIPRODUCI / SUONA ORA
       </button>
+      <button id="btnStopAudio" class="btn btn-red" style="flex:1;min-width:120px;justify-content:center;padding:14px;font-size:1rem;" onclick="stopAudioPlayback()">
+        ⏹ STOP AUDIO
+      </button>
+    </div>
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px;">
+      <button class="btn btn-cyan" style="padding:8px 12px;font-size:.85rem;" onclick="previewAudioInBrowser()">🎧 Anteprima nel Browser</button>
+      <div id="audioLiveStatus" style="font-size:.82rem;color:var(--muted);flex:1;min-width:180px;">Stato audio: in attesa...</div>
+    </div>
+    <audio id="audioPreviewPlayer" style="display:none;"></audio>
+    <div class="form-group" style="margin-bottom:14px;">
+      <label>Volume Audio PA: <strong id="audioVolumeVal">85</strong>%</label>
+      <div style="display:flex;gap:8px;align-items:center;">
+        <input type="range" id="audioVolume" min="0" max="100" value="85" style="flex:1;" oninput="document.getElementById('audioVolumeVal').textContent=this.value">
+        <button class="btn btn-cyan" onclick="saveAudioVolume()">Salva Vol.</button>
+      </div>
     </div>
 
     <div class="toggle-row">
@@ -256,6 +282,48 @@ static const char DASHBOARD_HTML[] PROGMEM = R"rawliteral(
         <input type="number" id="pulseMs" min="200" max="10000" step="100" value="3000">
         <button class="btn btn-cyan" onclick="savePulse()">Salva</button>
       </div>
+    </div>
+  </div>
+
+  <!-- ALLARMI & EMERGENZA -->
+  <div class="card" style="border-color:rgba(239,68,68,0.45);">
+    <h2 style="color:#fca5a5;"><span class="icon">🚨</span> Allarmi &amp; Emergenza (PA)</h2>
+    <p style="font-size:.82rem;color:var(--muted);margin-bottom:12px;">
+      Comandi rapidi con conferma anti-pressione accidentale. Attivano il relè di priorità PA 300 ms prima dell'audio.
+    </p>
+    <div style="display:flex;flex-direction:column;gap:10px;">
+      <button class="btn btn-red" style="justify-content:center;padding:12px;" onclick="triggerEmergency(2, false, '3 Squilli di Emergenza')">
+        🔔 3 Squilli Emergenza (Evacuazione)
+      </button>
+      <button class="btn btn-red" style="justify-content:center;padding:12px;" onclick="triggerEmergency(3, true, 'Sirena di Emergenza (Loop)')">
+        🚨 Sirena Emergenza (Loop fino a Stop)
+      </button>
+      <button class="btn btn-red" style="justify-content:center;padding:12px;background:rgba(185,28,28,0.85);" onclick="triggerEmergency(4, true, 'Avviso Vocale Evacuazione (Loop)')">
+        📢 Avviso Vocale Evacuazione (Loop fino a Stop)
+      </button>
+      <button class="btn btn-cyan" style="justify-content:center;padding:12px;font-weight:700;" onclick="stopAudioPlayback()">
+        ⏹ STOP IMMEDIATO ALLARME / AUDIO
+      </button>
+    </div>
+  </div>
+
+  <!-- GESTIONE FILE AUDIO WAV -->
+  <div class="card">
+    <h2><span class="icon">🎵</span> Gestione File Audio (.wav)</h2>
+    <p style="font-size:.82rem;color:var(--muted);margin-bottom:10px;">
+      File PCM 16-bit mono (16 kHz / 22 kHz) su LittleFS <code>/audio/</code>.
+    </p>
+    <div id="audioFilesList" style="font-size:.82rem;color:var(--muted);margin-bottom:12px;">Caricamento elenco file audio...</div>
+    <div class="form-group">
+      <label>Sostituisci / Carica file .wav personalizzato</label>
+      <select id="uploadAudioProfile" style="margin-bottom:8px;">
+        <option value="1">1 - bell_standard.wav (Campanella)</option>
+        <option value="2">2 - bell_3_rings.wav (3 Squilli)</option>
+        <option value="3">3 - siren_emergency.wav (Sirena)</option>
+        <option value="4">4 - voice_evacuate.wav (Avviso Vocale)</option>
+      </select>
+      <input type="file" id="audioWavInput" accept=".wav,audio/wav" style="margin-bottom:8px;">
+      <button id="btnUploadWav" class="btn btn-cyan" onclick="uploadWavFile()">⬆️ Carica .WAV su LittleFS</button>
     </div>
   </div>
 
@@ -299,6 +367,7 @@ static const char DASHBOARD_HTML[] PROGMEM = R"rawliteral(
             <th>#</th>
             <th>Orario (HH:MM)</th>
             <th>Etichetta / Evento</th>
+            <th>Suono / Profilo</th>
             <th>Giorni Attivi</th>
             <th>Abilitato</th>
             <th>Elimina</th>
@@ -613,6 +682,7 @@ async function fetchStatus() {
       dns2: d.dns2 || ''
     };
     if (d.weather) renderWeatherStatus(d.weather);
+    if (d.audio) renderAudioStatus(d.audio);
     document.getElementById('chkSuspended').checked = d.suspended;
     applyRoleUi(d.role);
   } catch (e) {}
@@ -760,6 +830,11 @@ async function loadConfig() {
   applyRoleUi(d.role);
   document.getElementById('chkSuspended').checked = d.suspended;
   document.getElementById('pulseMs').value = d.relay_pulse_ms;
+  if (d.audio_volume !== undefined) {
+    document.getElementById('audioVolume').value = d.audio_volume;
+    document.getElementById('audioVolumeVal').textContent = d.audio_volume;
+  }
+  loadAudioList();
   document.getElementById('wifiSsid').value = d.wifi_ssid || '';
   renderSavedWifiList(d.wifi_networks || [], d.wifi_ssid || '');
   document.getElementById('chkStaticIp').checked = !!d.static_ip_enabled;
@@ -813,6 +888,144 @@ function previewLogoFile(input) {
     img.src = e.target.result;
   };
   reader.readAsDataURL(input.files[0]);
+}
+
+function renderAudioStatus(a) {
+  const el = document.getElementById('audioLiveStatus');
+  if (!el || !a) return;
+  if (a.state === 'PLAYING') {
+    el.style.color = '#fbbf24';
+    el.textContent = '🔊 Riproduzione in corso: ' + (a.profile_name || 'Audio') + (a.loop ? ' [LOOP]' : '');
+  } else if (a.state === 'ERROR') {
+    el.style.color = '#fca5a5';
+    el.textContent = '❌ Errore audio: ' + (a.error || 'Errore sconosciuto');
+  } else {
+    el.style.color = 'var(--muted)';
+    el.textContent = 'Pronto (' + (a.backend || 'N/A') + ')';
+  }
+}
+
+async function playManualAudio() {
+  const profile = parseInt(document.getElementById('manualAudioProfile').value, 10);
+  const btn = document.getElementById('btnPlayManual');
+  if (btn) { btn.disabled = true; btn.textContent = '⏳ Avvio audio...'; }
+  try {
+    const r = await fetch('/api/audio-play', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({profile: profile, loop: false})
+    });
+    const d = await r.json();
+    showToast(d.message || (r.ok ? 'Riproduzione avviata' : 'Errore audio'), !r.ok);
+    fetchStatus();
+  } catch (e) {
+    showToast('Errore di rete durante avvio audio.', true);
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = '🔊 RIPRODUCI / SUONA ORA'; }
+  }
+}
+
+async function stopAudioPlayback() {
+  try {
+    const r = await fetch('/api/audio-stop', {method: 'POST'});
+    const d = await r.json();
+    showToast(d.message || 'Audio fermato', !r.ok);
+    fetchStatus();
+  } catch (e) {
+    showToast('Errore comunicazione durante stop audio.', true);
+  }
+}
+
+async function triggerEmergency(profile, loop, label) {
+  if (!confirm('ATTENZIONE: Confermi l\'attivazione immediata di "' + label + '" sulla filodiffusione scolastica?')) return;
+  const el = document.getElementById('audioLiveStatus');
+  if (el) { el.style.color = '#fbbf24'; el.textContent = '⏳ Avvio emergenza: ' + label + '...'; }
+  try {
+    const r = await fetch('/api/audio-play', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({profile: profile, loop: loop})
+    });
+    const d = await r.json();
+    showToast(d.message || 'Emergenza attivata', !r.ok);
+    fetchStatus();
+  } catch (e) {
+    showToast('Errore di rete attivazione emergenza!', true);
+  }
+}
+
+function previewAudioInBrowser() {
+  const profile = parseInt(document.getElementById('manualAudioProfile').value, 10);
+  if (profile === 0) {
+    showToast('Il profilo "Solo Relè" non ha un file audio da ascoltare.', true);
+    return;
+  }
+  const player = document.getElementById('audioPreviewPlayer');
+  player.src = '/api/audio-file?profile=' + profile + '&t=' + Date.now();
+  player.play().then(() => {
+    showToast('Anteprima audio avviata solo su questo dispositivo (PA disattivato).');
+  }).catch(() => {
+    showToast('Impossibile riprodurre il file .wav nel browser (file mancante o formato non valido).', true);
+  });
+}
+
+async function saveAudioVolume() {
+  const vol = parseInt(document.getElementById('audioVolume').value, 10);
+  const r = await fetch('/api/audio-volume', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({volume: vol})
+  });
+  const d = await r.json();
+  showToast(d.message || 'Volume salvato', !r.ok);
+}
+
+async function loadAudioList() {
+  const box = document.getElementById('audioFilesList');
+  if (!box) return;
+  box.textContent = 'Verifica file audio su LittleFS...';
+  try {
+    const r = await fetch('/api/audio-list');
+    if (!r.ok) { box.textContent = 'Errore lettura elenco file audio (HTTP ' + r.status + ')'; return; }
+    const d = await r.json();
+    let html = '<div style="margin-bottom:6px;">Backend hardware: <strong>' + escapeHtml(d.backend || 'N/A') + '</strong></div>';
+    (d.files || []).forEach(f => {
+      const ok = f.exists;
+      html += '<div style="display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid rgba(255,255,255,0.06);">'
+            + '<span>' + escapeHtml(f.name) + ' <code style="color:#94a3b8;">' + escapeHtml(f.path) + '</code></span>'
+            + '<span style="color:' + (ok ? '#34d399' : '#fca5a5') + ';">'
+            + (ok ? ('OK (' + Math.round(f.size / 1024) + ' KB)') : 'MANCANTE') + '</span></div>';
+    });
+    box.innerHTML = html;
+  } catch (e) {
+    box.textContent = 'Errore di rete durante la verifica dei file audio.';
+  }
+}
+
+async function uploadWavFile() {
+  const input = document.getElementById('audioWavInput');
+  const profile = document.getElementById('uploadAudioProfile').value;
+  const btn = document.getElementById('btnUploadWav');
+  if (!input.files || !input.files[0]) {
+    showToast('Seleziona prima un file .wav dal dispositivo!', true);
+    return;
+  }
+  const formData = new FormData();
+  formData.append('audio', input.files[0], input.files[0].name);
+  if (btn) { btn.disabled = true; btn.textContent = '⏳ Caricamento...'; }
+  try {
+    const r = await fetch('/api/audio-upload?profile=' + encodeURIComponent(profile), {
+      method: 'POST',
+      body: formData
+    });
+    const d = await r.json();
+    showToast(d.message || (r.ok ? 'File audio caricato!' : 'Errore upload'), !r.ok);
+    if (r.ok) { input.value = ''; loadAudioList(); }
+  } catch (e) {
+    showToast('Errore di rete durante upload file .wav', true);
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = '⬆️ Carica .WAV su LittleFS'; }
+  }
 }
 
 async function uploadLogo() {
@@ -965,6 +1178,15 @@ function renderSchedule(focusIdx = -1, isNewRow = false) {
       <td>${idx + 1}</td>
       <td><input type="time" id="schedTime_${idx}" value="${escapeAttr(item.time || '')}" class="${missingCls}" title="Inserisci l'orario di squillo (HH:MM)" oninput="scheduleData[${idx}].time = this.value; this.classList.toggle('input-missing', !this.value);" onchange="scheduleData[${idx}].time = this.value; this.classList.toggle('input-missing', !this.value);"></td>
       <td><input type="text" id="schedLabel_${idx}" maxlength="30" placeholder="Es. 1ª Ora, Ricreazione, Uscita..." value="${escapeAttr(item.label || '')}" style="width:100%;min-width:160px;" oninput="scheduleData[${idx}].label = this.value;"></td>
+      <td>
+        <select onchange="scheduleData[${idx}].audio_profile = parseInt(this.value, 10)" style="min-width:145px;">
+          <option value="1" ${(item.audio_profile === undefined || item.audio_profile === 1) ? 'selected' : ''}>🔔 Campanella Std</option>
+          <option value="2" ${item.audio_profile === 2 ? 'selected' : ''}>🔔 3 Squilli Emerg.</option>
+          <option value="3" ${item.audio_profile === 3 ? 'selected' : ''}>🚨 Sirena Emerg.</option>
+          <option value="4" ${item.audio_profile === 4 ? 'selected' : ''}>📢 Avviso Evacuaz.</option>
+          <option value="0" ${item.audio_profile === 0 ? 'selected' : ''}>⚡ Solo Relè</option>
+        </select>
+      </td>
       <td class="days-cell">
         <div class="day-pills">${pillsHtml}</div>
         <div class="day-presets">${presetsHtml}</div>
@@ -993,7 +1215,7 @@ function renderSchedule(focusIdx = -1, isNewRow = false) {
 }
 
 function addScheduleRow() {
-  scheduleData.push({time: '', label: '', days_mask: 126, enabled: true});
+  scheduleData.push({time: '', label: '', audio_profile: 1, days_mask: 126, enabled: true});
   activeScheduleRow = scheduleData.length - 1;
   renderSchedule(activeScheduleRow, true);
   showToast('Nuova riga aggiunta: inserisci orario, etichetta e giorni, poi premi SALVA.');
@@ -2091,6 +2313,15 @@ void WebServerHandler::setupRoutes() {
         wObj["last_ok_age_s"] = (wd.lastUpdateMs > 0) ? (int32_t)((nowMs - wd.lastUpdateMs) / 1000UL) : -1;
         wObj["last_try_age_s"] = (wd.lastAttemptMs > 0) ? (int32_t)((nowMs - wd.lastAttemptMs) / 1000UL) : -1;
 
+        AudioStatus ast = AudioManager::getStatus();
+        JsonObject audio = doc["audio"].to<JsonObject>();
+        audio["state"]        = AudioManager::stateToString(ast.state);
+        audio["profile"]      = (uint8_t)ast.activeProfile;
+        audio["profile_name"] = AudioManager::profileToName(ast.activeProfile);
+        audio["loop"]         = ast.isLooping;
+        audio["backend"]      = ast.backendName;
+        audio["error"]        = ast.errorMsg;
+
         String out;
         serializeJson(doc, out);
         request->send(200, "application/json", out);
@@ -2124,6 +2355,7 @@ void WebServerHandler::setupRoutes() {
         doc["school_name"] = cfg.schoolName;
         doc["has_school_logo"] = ConfigManager::hasSchoolLogo();
         doc["relay_pulse_ms"] = cfg.relayPulseMs;
+        doc["audio_volume"] = cfg.audioVolume;
         doc["suspended"] = cfg.suspended;
         doc["display_timeout_sec"] = cfg.displayTimeoutSec;
         doc["display_sleep_off"] = cfg.displaySleepOff;
@@ -2139,6 +2371,7 @@ void WebServerHandler::setupRoutes() {
             obj["days_mask"] = item.daysMask;
             obj["enabled"] = item.enabled;
             obj["label"] = item.label;
+            obj["audio_profile"] = item.audioProfile;
         }
 
         String out;
@@ -2232,6 +2465,157 @@ void WebServerHandler::setupRoutes() {
         }
     });
 
+    // 9b. API AUDIO PA: RIPRODUZIONE PROFILO (POST /api/audio-play)
+    _server.on("/api/audio-play", HTTP_POST,
+        [](AsyncWebServerRequest* request) {},
+        nullptr,
+        [](AsyncWebServerRequest* request, uint8_t* data, size_t len, size_t index, size_t total) {
+            if (!isAuthenticated(request)) {
+                request->send(401, "application/json", "{\"error\":\"Unauthorized\"}");
+                return;
+            }
+            JsonDocument doc;
+            if (deserializeJson(doc, data, len)) {
+                request->send(400, "application/json", "{\"message\":\"JSON non valido\"}");
+                return;
+            }
+            uint8_t profVal = doc["profile"] | 1;
+            bool loopMode   = doc["loop"] | false;
+            if (profVal > 4) profVal = 1;
+
+            if (profVal == 0) {
+                uint32_t pulseMs = ConfigManager::getRelayPulseMs();
+                if (RelayController::trigger(pulseMs)) {
+                    request->send(200, "application/json", "{\"message\":\"🔔 Campanella (Solo Relè) attivata!\"}");
+                } else {
+                    request->send(409, "application/json", "{\"message\":\"Relè già attivo in questo momento.\"}");
+                }
+                return;
+            }
+
+            AudioProfile prof = static_cast<AudioProfile>(profVal);
+            if (AudioManager::play(prof, loopMode)) {
+                String msg = String("{\"message\":\"🔊 Avviato: ") + AudioManager::profileToName(prof) + "\"}";
+                request->send(200, "application/json", msg);
+            } else {
+                AudioStatus st = AudioManager::getStatus();
+                String msg = String("{\"message\":\"❌ ") + (strlen(st.errorMsg) > 0 ? st.errorMsg : "Errore avvio audio") + "\"}";
+                request->send(400, "application/json", msg);
+            }
+        }
+    );
+
+    // 9c. API AUDIO PA: STOP IMMEDIATO (POST /api/audio-stop)
+    _server.on("/api/audio-stop", HTTP_POST, [](AsyncWebServerRequest* request) {
+        if (!isAuthenticated(request)) {
+            request->send(401, "application/json", "{\"error\":\"Unauthorized\"}");
+            return;
+        }
+        AudioManager::stop();
+        request->send(200, "application/json", "{\"message\":\"⏹ Riproduzione audio fermata.\"}");
+    });
+
+    // 9d. API AUDIO PA: VOLUME (POST /api/audio-volume)
+    _server.on("/api/audio-volume", HTTP_POST,
+        [](AsyncWebServerRequest* request) {},
+        nullptr,
+        [](AsyncWebServerRequest* request, uint8_t* data, size_t len, size_t index, size_t total) {
+            if (!isAuthenticated(request)) {
+                request->send(401, "application/json", "{\"error\":\"Unauthorized\"}");
+                return;
+            }
+            JsonDocument doc;
+            if (deserializeJson(doc, data, len)) {
+                request->send(400, "application/json", "{\"message\":\"JSON non valido\"}");
+                return;
+            }
+            uint8_t vol = doc["volume"] | 85;
+            if (vol > 100) vol = 100;
+            if (ConfigManager::setAudioVolume(vol)) {
+                request->send(200, "application/json", "{\"message\":\"✅ Volume audio salvato!\"}");
+            } else {
+                request->send(500, "application/json", "{\"message\":\"Errore salvataggio volume\"}");
+            }
+        }
+    );
+
+    // 9e. API AUDIO PA: ELENCO FILE WAV SU LITTLEFS (GET /api/audio-list)
+    _server.on("/api/audio-list", HTTP_GET, [](AsyncWebServerRequest* request) {
+        if (!isAuthenticated(request)) {
+            request->send(401, "application/json", "{\"error\":\"Unauthorized\"}");
+            return;
+        }
+        JsonDocument doc;
+        AudioStatus ast = AudioManager::getStatus();
+        doc["backend"] = ast.backendName;
+        JsonArray arr = doc["files"].to<JsonArray>();
+        for (uint8_t i = 1; i <= 4; ++i) {
+            AudioProfile p = static_cast<AudioProfile>(i);
+            const char* path = AudioManager::profileToPath(p);
+            JsonObject o = arr.add<JsonObject>();
+            o["profile"] = i;
+            o["name"]    = AudioManager::profileToName(p);
+            o["path"]    = path ? path : "";
+            bool ex = (path && LittleFS.exists(path));
+            o["exists"]  = ex;
+            size_t sz = 0;
+            if (ex) {
+                File f = LittleFS.open(path, FILE_READ);
+                if (f) { sz = f.size(); f.close(); }
+            }
+            o["size"] = sz;
+        }
+        String out;
+        serializeJson(doc, out);
+        request->send(200, "application/json", out);
+    });
+
+    // 9f. API AUDIO PA: ANTEPRIMA NEL BROWSER (GET /api/audio-file?profile=1..4)
+    _server.on("/api/audio-file", HTTP_GET, [](AsyncWebServerRequest* request) {
+        if (!isAuthenticated(request)) {
+            request->send(401, "application/json", "{\"error\":\"Unauthorized\"}");
+            return;
+        }
+        uint8_t pVal = request->hasParam("profile") ? request->getParam("profile")->value().toInt() : 1;
+        if (pVal < 1 || pVal > 4) pVal = 1;
+        const char* path = AudioManager::profileToPath(static_cast<AudioProfile>(pVal));
+        if (!path || !LittleFS.exists(path)) {
+            request->send(404, "application/json", "{\"message\":\"File .wav non trovato su LittleFS\"}");
+            return;
+        }
+        request->send(LittleFS, path, "audio/wav");
+    });
+
+    // 9g. API AUDIO PA: UPLOAD FILE WAV PERSONALIZZATO (POST /api/audio-upload?profile=1..4)
+    _server.on("/api/audio-upload", HTTP_POST,
+        [](AsyncWebServerRequest* request) {
+            if (!isAuthenticated(request)) {
+                request->send(401, "application/json", "{\"message\":\"Non autorizzato\"}");
+                return;
+            }
+            request->send(200, "application/json", "{\"message\":\"✅ File audio .wav salvato su LittleFS!\"}");
+        },
+        [](AsyncWebServerRequest* request, String filename, size_t index, uint8_t* data, size_t len, bool final) {
+            if (!isAuthenticated(request)) return;
+            static File audioUploadFile;
+            if (index == 0) {
+                uint8_t pVal = request->hasParam("profile") ? request->getParam("profile")->value().toInt() : 1;
+                if (pVal < 1 || pVal > 4) pVal = 1;
+                const char* path = AudioManager::profileToPath(static_cast<AudioProfile>(pVal));
+                if (!LittleFS.exists("/audio")) LittleFS.mkdir("/audio");
+                if (path) {
+                    audioUploadFile = LittleFS.open(path, FILE_WRITE);
+                }
+            }
+            if (audioUploadFile && len > 0) {
+                audioUploadFile.write(data, len);
+            }
+            if (final && audioUploadFile) {
+                audioUploadFile.close();
+            }
+        }
+    );
+
     // 10. API TOGGLE SOSPENSIONE GLOBALE (POST /api/toggle-suspend)
     _server.on("/api/toggle-suspend", HTTP_POST,
         [](AsyncWebServerRequest* request) {},
@@ -2305,6 +2689,8 @@ void WebServerHandler::setupRoutes() {
                     item.daysMask = obj["days_mask"].is<int>()
                                         ? static_cast<uint8_t>(obj["days_mask"].as<int>() & 0x7F)
                                         : ConfigManager::DAYS_MON_TO_SAT_MASK;
+                    uint8_t ap = obj["audio_profile"] | 1;
+                    item.audioProfile = (ap > 4) ? 1 : ap;
                     item.enabled = obj["enabled"] | true;
                     String lblStr = String(obj["label"] | "Campanella");
                     lblStr.trim();

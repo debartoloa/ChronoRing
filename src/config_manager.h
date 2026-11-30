@@ -16,6 +16,7 @@ struct BellScheduleItem {
     uint8_t daysMask; // Bitmask giorni: Bit 0 = Dom, Bit 1 = Lun ... Bit 6 = Sab (Lun-Sab = 0b01111110 = 0x7E)
     bool enabled;
     char label[32];   // Etichetta personalizzata (es. "1a Ora", "Inizio Ricreazione", "Uscita")
+    uint8_t audioProfile; // 0=Solo Relè, 1=Campanella Standard, 2=3 Squilli Emergenza, 3=Sirena, 4=Avviso Evacuazione
 };
 
 struct SavedWifiNetwork {
@@ -43,6 +44,7 @@ struct SystemConfig {
     char staticSubnet[20];
     char staticDns1[20];
     char staticDns2[20];
+    uint8_t audioVolume;        // Volume audio PA (0..100, default 85)
     std::vector<BellScheduleItem> schedule;
 };
 
@@ -115,6 +117,8 @@ public:
     static String getSchoolName();
     static bool hasSchoolLogo();
     static bool removeSchoolLogo();
+    static bool setAudioVolume(uint8_t vol);
+    static uint8_t getAudioVolume();
 
     static void printDiagnostics();
 

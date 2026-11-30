@@ -5,6 +5,18 @@ Tutte le modifiche rilevanti al progetto **ChronoRing** sono documentate in ques
 Il formato è basato su [Keep a Changelog](https://keepachangelog.com/it/1.0.0/),
 e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.6.0] - 2026-11-30
+
+### Added
+- **Sistema Audio Multi-Traccia per Filodiffusione Scolastica PA (`AudioManager`)**:
+  - Supporto completo a 5 profili audio: `0` Solo Relè (retrocompatibile), `1` Campanella Standard (`bell_standard.wav`), `2` 3 Squilli Emergenza (`bell_3_rings.wav`), `3` Sirena Emergenza (`siren_emergency.wav`), `4` Avviso Vocale Evacuazione (`voice_evacuate.wav`) con modalità loop fino a stop manuale.
+  - Architettura multi-backend selezionabile in `hardware_pins.h`: I2S + codec `ES8311` + amp `NS4150B` su Freenove ESP32-S3, DAC interno `GPIO 25` su ESP32 Classic, e modulo seriale `DFPlayer Mini` (`GPIO 20/21`) su ESP32-C3.
+  - Sincronizzazione automatica con relè di priorità PA (`RelayController::setAudioPriorityActive`): attivazione 300 ms prima dell'audio e rilascio 300 ms dopo il termine.
+  - Script `tools/generate_audio_wavs.py` e file `.wav` base pronti all'uso in `data/audio/`.
+  - **Web UI & API (`WebServerHandler`)**: selettore suono per singola fascia oraria (`audio_profile`), controllo manuale con regolazione volume, **Anteprima nel Browser** senza attivare il relè PA, sezione dedicata **Allarmi & Emergenza** con conferma anti-pressione accidentale, pulsante **STOP AUDIO**, lista e upload `.wav` personalizzati su LittleFS (`/api/audio-*`).
+  - **Display Touch LVGL (`GuiManager`)**: visualizzazione stato `"Riproduzione in corso"` o errore esplicito se il file `.wav` manca su LittleFS, con conversione dinamica del pulsante rapido in `STOP` durante la riproduzione.
+  - Documentazione hardware e cablaggio filodiffusione con isolatore di massa 1:1 in `hardware/schematics/README.md`.
+
 ## [1.5.3] - 2026-11-30
 
 ### Added

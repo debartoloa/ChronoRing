@@ -168,6 +168,37 @@ void RelayController::forceOff() {
     Serial.println("[RELAY] Relè disattivato manualmente (forceOff).");
 }
 
+bool RelayController::setAudioPriorityActive(bool active) {
+    if (!_initialized) {
+        return false;
+    }
+
+    if (active) {
+        if (_pulseTimer != nullptr && esp_timer_is_active(_pulseTimer)) {
+            esp_timer_stop(_pulseTimer);
+        }
+        portENTER_CRITICAL(&_spinlock);
+        writeActive();
+        portEXIT_CRITICAL(&_spinlock);
+
+        if (g_has_display) {
+            gui_set_bell_ringing(true);
+        }
+        Serial.println("[RELAY] >>> PRIORITÀ FILODIFFUSIONE ATTIVATA <<<");
+        return true;
+    }
+
+    portENTER_CRITICAL(&_spinlock);
+    writeSafeInactive();
+    portEXIT_CRITICAL(&_spinlock);
+
+    if (g_has_display) {
+        gui_set_bell_ringing(false);
+    }
+    Serial.println("[RELAY] Priorità filodiffusione disattivata.");
+    return true;
+}
+
 bool RelayController::isActive() {
     return _isActive;
 }

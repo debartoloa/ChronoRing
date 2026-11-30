@@ -39,6 +39,11 @@ public:
     static void forceOff();
 
     /**
+     * @brief Controlla il relè in modalità Priorità Filodiffusione (per durata audio/annunci).
+     */
+    static bool setAudioPriorityActive(bool active);
+
+    /**
      * @brief Restituisce true se il relè è attualmente eccitato.
      */
     static bool isActive();
