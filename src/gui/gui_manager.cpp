@@ -523,6 +523,7 @@ void GuiManager::buildUi() {
 
     _lblEventSub = lv_label_create(_eventBox);
     lv_obj_set_width(_lblEventSub, 150);
+    lv_label_set_long_mode(_lblEventSub, LV_LABEL_LONG_CLIP);
     lv_obj_set_style_text_align(_lblEventSub, LV_TEXT_ALIGN_CENTER, 0);
     lv_obj_set_style_text_font(_lblEventSub, &lv_font_montserrat_14, 0);
     lv_obj_set_style_text_color(_lblEventSub, lv_color_hex(0xFBBF24), 0);
@@ -952,16 +953,32 @@ void GuiManager::refreshDynamicData() {
 
     AudioStatus ast = AudioManager::getStatus();
     if (ast.state == AudioState::PLAYING) {
-        setLabelTextIfChanged(_lblEventTitle, "Riproduzione in corso:");
-        setLabelTextIfChanged(_lblEventSub,   AudioManager::profileToName(ast.activeProfile));
+        const char* shortLabel = "CAMPANELLA";
+        switch (ast.activeProfile) {
+            case AudioProfile::BELL_ALT:               shortLabel = "CAMPANELLA 2"; break;
+            case AudioProfile::BELL_3_RINGS_EMERGENCY: shortLabel = "ALLARME 3x";   break;
+            case AudioProfile::VOICE_EVACUATE:         shortLabel = "EVACUAZIONE";  break;
+            case AudioProfile::RELAY_ONLY:             shortLabel = "RING";         break;
+            default:                                   shortLabel = "CAMPANELLA";   break;
+        }
+        lv_obj_clear_flag(_lblEventSub, LV_OBJ_FLAG_HIDDEN);
+        lv_obj_align(_lblEventTitle, LV_ALIGN_TOP_MID, 0, 2);
+        setLabelTextIfChanged(_lblEventTitle, "RIPRODUZIONE");
+        setLabelTextIfChanged(_lblEventSub,   shortLabel);
         if (_btnRingNow) {
             lv_obj_set_style_bg_color(_btnRingNow, lv_color_hex(0xDC2626), LV_PART_MAIN | LV_STATE_DEFAULT);
             lv_obj_t* lbl = lv_obj_get_child(_btnRingNow, 0);
             if (lbl) setLabelTextIfChanged(lbl, LV_SYMBOL_STOP " STOP");
         }
     } else if (ast.state == AudioState::ERROR) {
-        setLabelTextIfChanged(_lblEventTitle, "Errore Audio PA:");
-        setLabelTextIfChanged(_lblEventSub,   strlen(ast.errorMsg) > 0 ? ast.errorMsg : "File .wav mancante");
+        const char* shortErr = "Err. Audio";
+        if (strstr(ast.errorMsg, "mancante"))      shortErr = "No File .wav";
+        else if (strstr(ast.errorMsg, "WAV"))      shortErr = "WAV Non Valido";
+        else if (strstr(ast.errorMsg, "I2S"))      shortErr = "Err. Codec";
+        lv_obj_clear_flag(_lblEventSub, LV_OBJ_FLAG_HIDDEN);
+        lv_obj_align(_lblEventTitle, LV_ALIGN_TOP_MID, 0, 2);
+        setLabelTextIfChanged(_lblEventTitle, "ERRORE AUDIO");
+        setLabelTextIfChanged(_lblEventSub,   shortErr);
         if (_btnRingNow) {
             lv_obj_set_style_bg_color(_btnRingNow, lv_color_hex(0x0284C7), LV_PART_MAIN | LV_STATE_DEFAULT);
             lv_obj_t* lbl = lv_obj_get_child(_btnRingNow, 0);
@@ -978,6 +995,10 @@ void GuiManager::refreshDynamicData() {
             Scheduler::getNextBellDetails(evLabel, evCountdown);
             setLabelTextIfChanged(_lblEventTitle, evLabel.c_str());
             setLabelTextIfChanged(_lblEventSub,   evCountdown.c_str());
+        } else {
+            lv_label_set_text(_lblEventTitle, LV_SYMBOL_MUTE " SUONI SOSPESI");
+            lv_obj_align(_lblEventTitle, LV_ALIGN_CENTER, 0, 0);
+            lv_obj_add_flag(_lblEventSub, LV_OBJ_FLAG_HIDDEN);
         }
     }
 

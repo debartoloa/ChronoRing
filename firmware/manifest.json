@@ -1,11 +1,11 @@
 {
-  "version": "1.6.3",
-  "release_notes": "Provisioning automatico dei file .wav su LittleFS da PROGMEM (AudioManager, embedded_audio.h): al boot il firmware verifica la presenza di bell_standard.wav, bell_alt.wav e voice_evacuate.wav su LittleFS e li scrive auto...",
+  "version": "1.6.4",
+  "release_notes": "Layout Display LVGL durante riproduzione audio (GuiManager): impostato LV_LABEL_LONG_CLIP su _lblEventSub (larghezza 150 px) e sostituite le stringhe lunghe con etichette compatte a riga singola (CAMPANELLA, CAMPANELLA 2...",
   "targets": {
     "freenove_esp32s3_display": {
       "file": "chronoring_freenove_esp32s3_display.bin",
       "url": "https://raw.githubusercontent.com/debartoloa/ChronoRing/main/firmware/chronoring_freenove_esp32s3_display.bin",
-      "size": 1859376
+      "size": 1859680
     },
     "esp32_classic_headless": {
       "file": "chronoring_esp32_classic_headless.bin",

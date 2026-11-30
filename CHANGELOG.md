@@ -5,6 +5,11 @@ Tutte le modifiche rilevanti al progetto **ChronoRing** sono documentate in ques
 Il formato è basato su [Keep a Changelog](https://keepachangelog.com/it/1.0.0/),
 e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.6.4] - 2026-11-30
+
+### Fixed
+- **Layout Display LVGL durante riproduzione audio (`GuiManager`)**: impostato `LV_LABEL_LONG_CLIP` su `_lblEventSub` (larghezza `150 px`) e sostituite le stringhe lunghe con etichette compatte a riga singola (`CAMPANELLA`, `CAMPANELLA 2`, `ALLARME 3x`, `EVACUAZIONE`, `RING`), evitando il wrap multilinea sotto l'orologio.
+
 ## [1.6.3] - 2026-11-30
 
 ### Fixed
