@@ -5,6 +5,18 @@ Tutte le modifiche rilevanti al progetto **ChronoRing** sono documentate in ques
 Il formato è basato su [Keep a Changelog](https://keepachangelog.com/it/1.0.0/),
 e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.6.1] - 2026-11-30
+
+### Changed
+- **Sostituzione tracce audio PA con i 3 file reali (`data/audio/`)**:
+  - `voice_evacuate.wav` (`32.0 KB`): messaggio vocale reale *"Allarme. Evacuare l'istituto."*
+  - `bell_standard.wav` (`44.2 KB`): campanella scolastica 1 (normale).
+  - `bell_alt.wav` (`75.0 KB`): campanella scolastica 2 (alternativa).
+- **Profilo `BELL_3_RINGS_EMERGENCY`**: implementata la sequenza italiana di allarme triplo ripetendo **3 volte** `bell_standard.wav` con pausa di `600 ms` sotto priorità relè PA continua.
+
+### Removed
+- Rimossi i vecchi suoni sintetici (`bell_3_rings.wav`, `siren_emergency.wav`), il profilo sirena sintetica e lo script `tools/generate_audio_wavs.py`.
+
 ## [1.6.0] - 2026-11-30
 
 ### Added

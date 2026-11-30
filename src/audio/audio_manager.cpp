@@ -26,19 +26,19 @@ constexpr uint32_t AudioManager::RELAY_POST_ROLL_MS;
 const char* AudioManager::profileToName(AudioProfile p) {
     switch (p) {
         case AudioProfile::RELAY_ONLY:             return "Solo Relè (Tradizionale)";
-        case AudioProfile::BELL_STANDARD:          return "Campanella Standard";
-        case AudioProfile::BELL_3_RINGS_EMERGENCY: return "3 Squilli Emergenza";
-        case AudioProfile::SIREN_EMERGENCY:        return "Sirena Emergenza";
-        case AudioProfile::VOICE_EVACUATE:         return "Avviso Evacuazione";
-        default:                                   return "Campanella Standard";
+        case AudioProfile::BELL_STANDARD:          return "Campanella 1 (Normale)";
+        case AudioProfile::BELL_ALT:               return "Campanella 2 (Alternativa)";
+        case AudioProfile::BELL_3_RINGS_EMERGENCY: return "Allarme 3 Squilli (3x)";
+        case AudioProfile::VOICE_EVACUATE:         return "Allarme: Evacuare l'Istituto";
+        default:                                   return "Campanella 1 (Normale)";
     }
 }
 
 const char* AudioManager::profileToPath(AudioProfile p) {
     switch (p) {
         case AudioProfile::BELL_STANDARD:          return "/audio/bell_standard.wav";
-        case AudioProfile::BELL_3_RINGS_EMERGENCY: return "/audio/bell_3_rings.wav";
-        case AudioProfile::SIREN_EMERGENCY:        return "/audio/siren_emergency.wav";
+        case AudioProfile::BELL_ALT:               return "/audio/bell_alt.wav";
+        case AudioProfile::BELL_3_RINGS_EMERGENCY: return "/audio/bell_standard.wav";
         case AudioProfile::VOICE_EVACUATE:         return "/audio/voice_evacuate.wav";
         default:                                   return "";
     }
@@ -47,9 +47,9 @@ const char* AudioManager::profileToPath(AudioProfile p) {
 uint8_t AudioManager::profileToDfTrack(AudioProfile p) {
     switch (p) {
         case AudioProfile::BELL_STANDARD:          return 1;
-        case AudioProfile::BELL_3_RINGS_EMERGENCY: return 2;
-        case AudioProfile::SIREN_EMERGENCY:        return 3;
-        case AudioProfile::VOICE_EVACUATE:         return 4;
+        case AudioProfile::BELL_ALT:               return 2;
+        case AudioProfile::BELL_3_RINGS_EMERGENCY: return 1;
+        case AudioProfile::VOICE_EVACUATE:         return 3;
         default:                                   return 0;
     }
 }
@@ -492,11 +492,28 @@ void AudioManager::audioTask(void* pvParameters) {
 
             bool ok = false;
             if (!_stopRequested) {
-                #if (AUDIO_BACKEND_DEFAULT == AUDIO_BACKEND_DFPLAYER)
-                    ok = playDfPlayerTrack(profileToDfTrack(prof), loop);
-                #else
-                    ok = playWavFromLittleFs(profileToPath(prof), loop);
-                #endif
+                if (prof == AudioProfile::BELL_3_RINGS_EMERGENCY) {
+                    // Suono triplo di allarme italiano: ripete 3 volte la campanella normale
+                    for (uint8_t rep = 0; rep < 3 && !_stopRequested; ++rep) {
+                        #if (AUDIO_BACKEND_DEFAULT == AUDIO_BACKEND_DFPLAYER)
+                            ok = playDfPlayerTrack(profileToDfTrack(prof), false);
+                        #else
+                            ok = playWavFromLittleFs(profileToPath(prof), false);
+                        #endif
+                        if (!ok || _stopRequested) break;
+                        if (rep < 2) {
+                            for (uint8_t w = 0; w < 12 && !_stopRequested; ++w) {
+                                vTaskDelay(pdMS_TO_TICKS(50)); // 600ms pausa tra squilli
+                            }
+                        }
+                    }
+                } else {
+                    #if (AUDIO_BACKEND_DEFAULT == AUDIO_BACKEND_DFPLAYER)
+                        ok = playDfPlayerTrack(profileToDfTrack(prof), loop);
+                    #else
+                        ok = playWavFromLittleFs(profileToPath(prof), loop);
+                    #endif
+                }
             }
 
             // 2. Post-roll 300ms DOPO la fine audio prima di rilasciare il Relè

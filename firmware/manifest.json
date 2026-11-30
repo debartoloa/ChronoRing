@@ -1,21 +1,21 @@
 {
-  "version": "1.6.0",
-  "release_notes": "Sistema Audio Multi-Traccia per Filodiffusione Scolastica PA (AudioManager): | Web UI & API (WebServerHandler): selettore suono per singola fascia oraria (audio_profile), controllo manuale con regolazione volume, Antepri...",
+  "version": "1.6.1",
+  "release_notes": "Sostituzione tracce audio PA con i 3 file reali (data/audio/): | Profilo BELL_3_RINGS_EMERGENCY: implementata la sequenza italiana di allarme triplo ripetendo 3 volte bell_standard.wav con pausa di 600 ms sotto priorità ...",
   "targets": {
     "freenove_esp32s3_display": {
       "file": "chronoring_freenove_esp32s3_display.bin",
       "url": "https://raw.githubusercontent.com/debartoloa/ChronoRing/main/firmware/chronoring_freenove_esp32s3_display.bin",
-      "size": 1702560
+      "size": 1702608
     },
     "esp32_classic_headless": {
       "file": "chronoring_esp32_classic_headless.bin",
       "url": "https://raw.githubusercontent.com/debartoloa/ChronoRing/main/firmware/chronoring_esp32_classic_headless.bin",
-      "size": 1315792
+      "size": 1315824
     },
     "esp32_c3_headless": {
       "file": "chronoring_esp32c3_headless.bin",
       "url": "https://raw.githubusercontent.com/debartoloa/ChronoRing/main/firmware/chronoring_esp32c3_headless.bin",
-      "size": 1369872
+      "size": 1369808
     }
   }
 }

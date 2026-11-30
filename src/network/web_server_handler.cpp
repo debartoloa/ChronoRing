@@ -236,10 +236,10 @@ static const char DASHBOARD_HTML[] PROGMEM = R"rawliteral(
     <div class="form-group" style="margin-bottom:12px;">
       <label>Profilo Audio Manuale (Filodiffusione PA)</label>
       <select id="manualAudioProfile">
-        <option value="1">🔔 Campanella Scolastica Standard</option>
-        <option value="2">🔔🔔🔔 3 Squilli Emergenza</option>
-        <option value="3">🚨 Sirena Emergenza Bitonale</option>
-        <option value="4">📢 Avviso Vocale Evacuazione</option>
+        <option value="1">🔔 Campanella 1 (Normale)</option>
+        <option value="2">🔔 Campanella 2 (Alternativa)</option>
+        <option value="3">🔔🔔🔔 Allarme 3 Squilli (3× Campanella 1)</option>
+        <option value="4">📢 Allarme: Evacuare l'Istituto</option>
         <option value="0">⚡ Solo Relè (Senza Audio)</option>
       </select>
     </div>
@@ -292,14 +292,11 @@ static const char DASHBOARD_HTML[] PROGMEM = R"rawliteral(
       Comandi rapidi con conferma anti-pressione accidentale. Attivano il relè di priorità PA 300 ms prima dell'audio.
     </p>
     <div style="display:flex;flex-direction:column;gap:10px;">
-      <button class="btn btn-red" style="justify-content:center;padding:12px;" onclick="triggerEmergency(2, false, '3 Squilli di Emergenza')">
-        🔔 3 Squilli Emergenza (Evacuazione)
+      <button class="btn btn-red" style="justify-content:center;padding:12px;" onclick="triggerEmergency(3, false, 'Allarme 3 Squilli (3× Campanella 1)')">
+        🔔🔔🔔 Allarme 3 Squilli (3× Campanella 1)
       </button>
-      <button class="btn btn-red" style="justify-content:center;padding:12px;" onclick="triggerEmergency(3, true, 'Sirena di Emergenza (Loop)')">
-        🚨 Sirena Emergenza (Loop fino a Stop)
-      </button>
-      <button class="btn btn-red" style="justify-content:center;padding:12px;background:rgba(185,28,28,0.85);" onclick="triggerEmergency(4, true, 'Avviso Vocale Evacuazione (Loop)')">
-        📢 Avviso Vocale Evacuazione (Loop fino a Stop)
+      <button class="btn btn-red" style="justify-content:center;padding:12px;background:rgba(185,28,28,0.85);" onclick="triggerEmergency(4, true, 'Allarme: Evacuare l\'Istituto (Loop)')">
+        📢 Allarme: Evacuare l'Istituto (Loop fino a Stop)
       </button>
       <button class="btn btn-cyan" style="justify-content:center;padding:12px;font-weight:700;" onclick="stopAudioPlayback()">
         ⏹ STOP IMMEDIATO ALLARME / AUDIO
@@ -317,10 +314,9 @@ static const char DASHBOARD_HTML[] PROGMEM = R"rawliteral(
     <div class="form-group">
       <label>Sostituisci / Carica file .wav personalizzato</label>
       <select id="uploadAudioProfile" style="margin-bottom:8px;">
-        <option value="1">1 - bell_standard.wav (Campanella)</option>
-        <option value="2">2 - bell_3_rings.wav (3 Squilli)</option>
-        <option value="3">3 - siren_emergency.wav (Sirena)</option>
-        <option value="4">4 - voice_evacuate.wav (Avviso Vocale)</option>
+        <option value="1">1 - bell_standard.wav (Campanella 1 / 3× Allarme)</option>
+        <option value="2">2 - bell_alt.wav (Campanella 2 Alternativa)</option>
+        <option value="4">4 - voice_evacuate.wav (Allarme Evacuazione)</option>
       </select>
       <input type="file" id="audioWavInput" accept=".wav,audio/wav" style="margin-bottom:8px;">
       <button id="btnUploadWav" class="btn btn-cyan" onclick="uploadWavFile()">⬆️ Carica .WAV su LittleFS</button>
@@ -1180,10 +1176,10 @@ function renderSchedule(focusIdx = -1, isNewRow = false) {
       <td><input type="text" id="schedLabel_${idx}" maxlength="30" placeholder="Es. 1ª Ora, Ricreazione, Uscita..." value="${escapeAttr(item.label || '')}" style="width:100%;min-width:160px;" oninput="scheduleData[${idx}].label = this.value;"></td>
       <td>
         <select onchange="scheduleData[${idx}].audio_profile = parseInt(this.value, 10)" style="min-width:145px;">
-          <option value="1" ${(item.audio_profile === undefined || item.audio_profile === 1) ? 'selected' : ''}>🔔 Campanella Std</option>
-          <option value="2" ${item.audio_profile === 2 ? 'selected' : ''}>🔔 3 Squilli Emerg.</option>
-          <option value="3" ${item.audio_profile === 3 ? 'selected' : ''}>🚨 Sirena Emerg.</option>
-          <option value="4" ${item.audio_profile === 4 ? 'selected' : ''}>📢 Avviso Evacuaz.</option>
+          <option value="1" ${(item.audio_profile === undefined || item.audio_profile === 1) ? 'selected' : ''}>🔔 Campanella 1</option>
+          <option value="2" ${item.audio_profile === 2 ? 'selected' : ''}>🔔 Campanella 2</option>
+          <option value="3" ${item.audio_profile === 3 ? 'selected' : ''}>🔔 3 Squilli (3×)</option>
+          <option value="4" ${item.audio_profile === 4 ? 'selected' : ''}>📢 Evacuazione</option>
           <option value="0" ${item.audio_profile === 0 ? 'selected' : ''}>⚡ Solo Relè</option>
         </select>
       </td>
@@ -2549,7 +2545,9 @@ void WebServerHandler::setupRoutes() {
         AudioStatus ast = AudioManager::getStatus();
         doc["backend"] = ast.backendName;
         JsonArray arr = doc["files"].to<JsonArray>();
-        for (uint8_t i = 1; i <= 4; ++i) {
+        const uint8_t listedProfiles[3] = {1, 2, 4};
+        for (uint8_t idx = 0; idx < 3; ++idx) {
+            uint8_t i = listedProfiles[idx];
             AudioProfile p = static_cast<AudioProfile>(i);
             const char* path = AudioManager::profileToPath(p);
             JsonObject o = arr.add<JsonObject>();

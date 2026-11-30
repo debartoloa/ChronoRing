@@ -13,10 +13,10 @@
 
 enum class AudioProfile : uint8_t {
     RELAY_ONLY              = 0, // Solo relè tradizionale senza audio
-    BELL_STANDARD           = 1, // Campanella scolastica standard
-    BELL_3_RINGS_EMERGENCY  = 2, // 3 squilli netti di emergenza
-    SIREN_EMERGENCY         = 3, // Sirena bitonale di emergenza
-    VOICE_EVACUATE          = 4  // Avviso parlato di evacuazione (supporta loop)
+    BELL_STANDARD           = 1, // Campanella 1 (Normale)
+    BELL_ALT                = 2, // Campanella 2 (Alternativa)
+    BELL_3_RINGS_EMERGENCY  = 3, // Allarme 3 squilli (3x Campanella 1)
+    VOICE_EVACUATE          = 4  // Avviso parlato: Allarme, evacuare l'istituto
 };
 
 enum class AudioState : uint8_t {
