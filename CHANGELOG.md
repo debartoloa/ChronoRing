@@ -5,6 +5,14 @@ Tutte le modifiche rilevanti al progetto **ChronoRing** sono documentate in ques
 Il formato è basato su [Keep a Changelog](https://keepachangelog.com/it/1.0.0/),
 e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.5.3] - 2026-11-30
+
+### Added
+- **Aggiornamento automatico OTA da GitHub con Manifest JSON (`OtaUpdater`, `WebServerHandler`, `export_firmwares.py`)**:
+  - Definite in modo univoco le macro `FW_VERSION` e `FW_TARGET_ID` (`freenove_esp32s3_display`, `esp32_classic_headless`, `esp32_c3_headless`) in `platformio.ini` e `hardware_pins.h`.
+  - Aggiornato `export_firmwares.py` per generare automaticamente `firmware/manifest.json` con versione, note di rilascio, URL `raw.githubusercontent.com` e dimensione in byte di ciascuno dei 3 target.
+  - Nuovo client HTTPS asincrono `OtaUpdater` (`/api/ota-check`, `/api/ota-install`, `/api/ota-status`) e sezione **"Aggiornamento Automatico da GitHub"** in `/update` che scarica ed esegue il flash esclusivamente del binario compatibile con `FW_TARGET_ID`.
+
 ## [1.5.1] - 2026-11-27
 
 ### Changed

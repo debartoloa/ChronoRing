@@ -1,0 +1,21 @@
+{
+  "version": "1.5.3",
+  "release_notes": "Aggiornamento automatico OTA da GitHub con Manifest JSON (OtaUpdater, WebServerHandler, export_firmwares.py):",
+  "targets": {
+    "freenove_esp32s3_display": {
+      "file": "chronoring_freenove_esp32s3_display.bin",
+      "url": "https://raw.githubusercontent.com/debartoloa/ChronoRing/main/firmware/chronoring_freenove_esp32s3_display.bin",
+      "size": 1664480
+    },
+    "esp32_classic_headless": {
+      "file": "chronoring_esp32_classic_headless.bin",
+      "url": "https://raw.githubusercontent.com/debartoloa/ChronoRing/main/firmware/chronoring_esp32_classic_headless.bin",
+      "size": 1276992
+    },
+    "esp32_c3_headless": {
+      "file": "chronoring_esp32c3_headless.bin",
+      "url": "https://raw.githubusercontent.com/debartoloa/ChronoRing/main/firmware/chronoring_esp32c3_headless.bin",
+      "size": 1325312
+    }
+  }
+}

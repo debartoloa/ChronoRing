@@ -1,6 +1,7 @@
 #include "web_server_handler.h"
 #include "network_manager.h"
 #include "weather_service.h"
+#include "ota_updater.h"
 #include "../hardware_pins.h"
 #include "../config_manager.h"
 #include "../relay_controller.h"
@@ -1608,8 +1609,18 @@ static const char OTA_HTML[] PROGMEM = R"rawliteral(
 <body>
 <div class="ota-card">
   <h1>⬆️ Aggiornamento Firmware OTA</h1>
-  <p>Versione attualmente installata: <strong style="color:var(--cyan)">v)rawliteral" CHRONORING_FW_VERSION R"rawliteral(</strong></p>
-  <p>Seleziona il file compilato <code>firmware.bin</code> per aggiornare la partizione OTA di <strong>ChronoRing</strong>.</p>
+  <p>Versione installata: <strong style="color:var(--cyan)">v)rawliteral" FW_VERSION R"rawliteral(</strong> &middot; Target: <code style="color:var(--gold)">)rawliteral" FW_TARGET_ID R"rawliteral(</code></p>
+  <div style="border:1px solid rgba(0,212,255,0.28);border-radius:12px;padding:16px;margin-bottom:20px;background:#071022;text-align:left;">
+    <div style="font-size:0.9rem;font-weight:700;color:var(--cyan);margin-bottom:8px;">🌐 Aggiornamento Automatico da GitHub</div>
+    <button type="button" class="btn btn-cyan" id="btnGhCheck" onclick="checkGithubOta()" style="margin-bottom:10px;">🔍 Controlla Aggiornamenti</button>
+    <div id="ghOtaMsg" style="font-size:0.84rem;color:var(--muted);line-height:1.4;">Premi per verificare se esiste una nuova versione per <strong>)rawliteral" FW_TARGET_ID R"rawliteral(</strong>.</div>
+    <div id="ghProgWrap" class="progress-wrap" style="margin:10px 0 6px;">
+      <div class="progress-bar"><div class="progress-fill" id="ghProgFill"></div></div>
+      <div id="ghProgText" style="margin-top:4px;font-size:0.8rem;color:var(--cyan)">0%</div>
+    </div>
+    <button type="button" class="btn btn-cyan" id="btnGhInstall" onclick="installGithubOta()" style="display:none;background:linear-gradient(135deg,#059669,#10b981);color:#041022;margin-top:10px;margin-bottom:0;">⬇️ Installa Aggiornamento</button>
+  </div>
+  <p>Oppure carica manualmente il file <code>.bin</code> per <strong>)rawliteral" FW_TARGET_ID R"rawliteral(</strong>:</p>
   <form id="otaForm">
     <div class="file-box">
       <input type="file" id="fwFile" name="update" accept=".bin" required>
@@ -1665,6 +1676,122 @@ document.getElementById('otaForm').addEventListener('submit', (e) => {
   };
   xhr.send(formData);
 });
+
+let ghPollTimer = null;
+async function checkGithubOta() {
+  const btn = document.getElementById('btnGhCheck');
+  const inst = document.getElementById('btnGhInstall');
+  const msg = document.getElementById('ghOtaMsg');
+  btn.disabled = true;
+  inst.style.display = 'none';
+  msg.style.color = '#38bdf8';
+  msg.textContent = '⏳ Controllo manifest.json su GitHub in corso...';
+  try {
+    const r = await fetch('/api/ota-check', {method: 'POST'});
+    if (!r.ok) {
+      const d = await r.json().catch(() => ({}));
+      msg.style.color = '#ef4444';
+      msg.textContent = '❌ ' + (d.message || 'Errore avvio controllo OTA.');
+      btn.disabled = false;
+      return;
+    }
+    startGhPoll();
+  } catch (e) {
+    msg.style.color = '#ef4444';
+    msg.textContent = '❌ Errore di comunicazione con ChronoRing.';
+    btn.disabled = false;
+  }
+}
+
+async function installGithubOta() {
+  const btn = document.getElementById('btnGhCheck');
+  const inst = document.getElementById('btnGhInstall');
+  const msg = document.getElementById('ghOtaMsg');
+  btn.disabled = true;
+  inst.disabled = true;
+  msg.style.color = '#38bdf8';
+  msg.textContent = '⏳ Avvio download e scrittura Flash... Non spegnere il dispositivo!';
+  try {
+    const r = await fetch('/api/ota-install', {method: 'POST'});
+    if (!r.ok) {
+      const d = await r.json().catch(() => ({}));
+      msg.style.color = '#ef4444';
+      msg.textContent = '❌ ' + (d.message || 'Errore avvio installazione.');
+      btn.disabled = false;
+      inst.disabled = false;
+      return;
+    }
+    startGhPoll();
+  } catch (e) {
+    msg.style.color = '#ef4444';
+    msg.textContent = '❌ Errore di rete.';
+    btn.disabled = false;
+    inst.disabled = false;
+  }
+}
+
+function startGhPoll() {
+  if (ghPollTimer) clearInterval(ghPollTimer);
+  ghPollTimer = setInterval(pollGhOta, 800);
+  pollGhOta();
+}
+
+async function pollGhOta() {
+  try {
+    const r = await fetch('/api/ota-status');
+    if (r.status === 401) { window.location.href = '/login'; return; }
+    const d = await r.json();
+    const btn = document.getElementById('btnGhCheck');
+    const inst = document.getElementById('btnGhInstall');
+    const msg = document.getElementById('ghOtaMsg');
+    const pw = document.getElementById('ghProgWrap');
+    const pf = document.getElementById('ghProgFill');
+    const pt = document.getElementById('ghProgText');
+
+    if (d.state === 'checking') {
+      msg.style.color = '#38bdf8';
+      msg.textContent = '⏳ Verifica versione su GitHub...';
+    } else if (d.state === 'downloading' || d.state === 'flashing') {
+      pw.style.display = 'block';
+      pf.style.width = (d.progress || 0) + '%';
+      pt.textContent = (d.progress || 0) + '% (' + Math.round((d.bytes_written || 0)/1024) + ' KB)';
+      msg.style.color = '#38bdf8';
+      msg.textContent = d.state === 'downloading' ? '⏳ Download binario da GitHub...' : '⏳ Scrittura partizione OTA...';
+    } else if (d.state === 'available') {
+      clearInterval(ghPollTimer); ghPollTimer = null;
+      btn.disabled = false;
+      pw.style.display = 'none';
+      msg.style.color = '#fbbf24';
+      msg.textContent = '🆕 Disponibile v' + d.remote_version + ' (' + Math.round((d.remote_size || 0)/1024) + ' KB)' + (d.release_notes ? ' — ' + d.release_notes : '');
+      inst.textContent = '⬇️ Installa v' + d.remote_version + ' da GitHub';
+      inst.style.display = 'inline-block';
+      inst.disabled = false;
+    } else if (d.state === 'up_to_date') {
+      clearInterval(ghPollTimer); ghPollTimer = null;
+      btn.disabled = false;
+      pw.style.display = 'none';
+      inst.style.display = 'none';
+      msg.style.color = '#10b981';
+      msg.textContent = '✅ Firmware già aggiornato (v' + d.current_version + ').';
+    } else if (d.state === 'success') {
+      clearInterval(ghPollTimer); ghPollTimer = null;
+      pw.style.display = 'block';
+      pf.style.width = '100%';
+      pt.textContent = '100%';
+      inst.style.display = 'none';
+      msg.style.color = '#10b981';
+      msg.textContent = '✅ Aggiornamento completato! Riavvio di ChronoRing in corso...';
+      setTimeout(() => { window.location.href = '/'; }, 9000);
+    } else if (d.state === 'error') {
+      clearInterval(ghPollTimer); ghPollTimer = null;
+      btn.disabled = false;
+      inst.disabled = false;
+      pw.style.display = 'none';
+      msg.style.color = '#ef4444';
+      msg.textContent = '❌ ' + (d.error || 'Errore aggiornamento GitHub.');
+    }
+  } catch (e) {}
+}
 </script>
 </body>
 </html>
@@ -1929,7 +2056,8 @@ void WebServerHandler::setupRoutes() {
         doc["relay_active"] = RelayController::isActive();
         doc["relay_pin"] = RELAY_PIN;
         doc["has_display"] = g_has_display;
-        doc["fw_version"] = CHRONORING_FW_VERSION;
+        doc["fw_version"] = FW_VERSION;
+        doc["fw_target"] = FW_TARGET_ID;
         doc["suspended"] = ConfigManager::isSuspended();
         doc["net_mode"] = NetworkManager::getNetworkModeString();
         doc["ip"] = NetworkManager::getIpAddress();
@@ -2697,6 +2825,53 @@ void WebServerHandler::setupRoutes() {
             }
         }
     );
+
+    // 14b. API AGGIORNAMENTO AUTOMATICO OTA DA GITHUB (/api/ota-status, /api/ota-check, /api/ota-install)
+    _server.on("/api/ota-status", HTTP_GET, [](AsyncWebServerRequest* request) {
+        if (!isAuthenticated(request)) {
+            request->send(401, "application/json", "{\"error\":\"Unauthorized\"}");
+            return;
+        }
+        GitHubOtaStatus st = OtaUpdater::getStatus();
+        JsonDocument doc;
+        doc["state"] = OtaUpdater::stateToString(st.state);
+        doc["current_version"] = FW_VERSION;
+        doc["target"] = FW_TARGET_ID;
+        doc["remote_version"] = st.remoteVersion;
+        doc["release_notes"] = st.releaseNotes;
+        doc["remote_size"] = st.remoteSize;
+        doc["bytes_written"] = st.bytesWritten;
+        doc["total_bytes"] = st.totalBytes;
+        doc["progress"] = st.progressPct;
+        doc["error"] = st.errorMsg;
+        String out;
+        serializeJson(doc, out);
+        request->send(200, "application/json", out);
+    });
+
+    _server.on("/api/ota-check", HTTP_POST, [](AsyncWebServerRequest* request) {
+        if (!isAuthenticated(request)) {
+            request->send(401, "application/json", "{\"error\":\"Unauthorized\"}");
+            return;
+        }
+        if (OtaUpdater::requestCheck()) {
+            request->send(200, "application/json", "{\"message\":\"Verifica manifest avviata.\"}");
+        } else {
+            request->send(409, "application/json", "{\"message\":\"Operazione OTA già in corso.\"}");
+        }
+    });
+
+    _server.on("/api/ota-install", HTTP_POST, [](AsyncWebServerRequest* request) {
+        if (!isAuthenticated(request)) {
+            request->send(401, "application/json", "{\"error\":\"Unauthorized\"}");
+            return;
+        }
+        if (OtaUpdater::requestInstall()) {
+            request->send(200, "application/json", "{\"message\":\"Download e installazione avviati.\"}");
+        } else {
+            request->send(409, "application/json", "{\"message\":\"Operazione OTA già in corso.\"}");
+        }
+    });
 
     // 15. PAGINA E HANDLER AGGIORNAMENTO FIRMWARE OTA (/update)
     _server.on("/update", HTTP_GET, [](AsyncWebServerRequest* request) {

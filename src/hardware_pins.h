@@ -9,7 +9,23 @@
  */
 
 // Versione corrente del firmware ChronoRing (esposta su seriale, Dashboard Web e pagina OTA)
-#define CHRONORING_FW_VERSION "1.5.1"
+#define CHRONORING_FW_VERSION "1.5.3"
+#ifndef FW_VERSION
+    #define FW_VERSION CHRONORING_FW_VERSION
+#endif
+
+// Fallback identificativo univoco architettura se non passato da platformio.ini
+#ifndef FW_TARGET_ID
+    #if CONFIG_IDF_TARGET_ESP32S3
+        #define FW_TARGET_ID "freenove_esp32s3_display"
+    #elif CONFIG_IDF_TARGET_ESP32
+        #define FW_TARGET_ID "esp32_classic_headless"
+    #elif CONFIG_IDF_TARGET_ESP32C3
+        #define FW_TARGET_ID "esp32_c3_headless"
+    #else
+        #define FW_TARGET_ID "esp32_unknown"
+    #endif
+#endif
 
 // Flag globale definito in display_touch_driver.cpp che indica se il display/touch è fisicamente collegato
 extern bool g_has_display;

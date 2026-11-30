@@ -5,6 +5,7 @@
 #include "relay_controller.h"
 #include "network/network_manager.h"
 #include "network/weather_service.h"
+#include "network/ota_updater.h"
 #include "scheduler/scheduler.h"
 #include "network/web_server_handler.h"
 #include "gui/gui_manager.h"
@@ -23,8 +24,8 @@ void printSystemBanner() {
     Serial.println("\n==================================================");
     Serial.println("             C H R O N O R I N G                  ");
     Serial.println("   Sistema Automazione Campanella Scolastica      ");
-    Serial.printf("   Versione Firmware : v%s\n", CHRONORING_FW_VERSION);
-    Serial.printf("   Target Hardware : %s\n", BOARD_TARGET_NAME);
+    Serial.printf("   Versione Firmware : v%s\n", FW_VERSION);
+    Serial.printf("   Target Hardware : %s [%s]\n", BOARD_TARGET_NAME, FW_TARGET_ID);
     Serial.printf("   Pin Relè        : GPIO %d (%s)\n",
                   RELAY_PIN, RELAY_ACTIVE_LOW ? "Active LOW" : "Active HIGH");
     Serial.println("==================================================");
@@ -85,6 +86,7 @@ void setup() {
     Scheduler::begin();
 
     // 8. Avvio Web Server Locale sulla Porta 80 + Dashboard + Pagina OTA (/update)
+    OtaUpdater::begin();
     WebServerHandler::begin();
 
     Serial.println("==================================================");
