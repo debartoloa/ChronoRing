@@ -66,8 +66,32 @@ const char* AudioManager::stateToString(AudioState s) {
 
 bool AudioManager::fileExists(AudioProfile p) {
     const char* path = profileToPath(p);
-    if (!path || strlen(path) == 0) return false;
-    return LittleFS.exists(path);
+    if (path && strlen(path) > 0 && LittleFS.exists(path)) return true;
+    const uint8_t* d = nullptr;
+    size_t l = 0;
+    return getEmbeddedWav(p, d, l);
+}
+
+bool AudioManager::getEmbeddedWav(AudioProfile p, const uint8_t*& outData, size_t& outLen) {
+    switch (p) {
+        case AudioProfile::BELL_STANDARD:
+        case AudioProfile::BELL_3_RINGS_EMERGENCY:
+            outData = EMBEDDED_BELL_STANDARD_WAV;
+            outLen  = EMBEDDED_BELL_STANDARD_WAV_LEN;
+            return true;
+        case AudioProfile::BELL_ALT:
+            outData = EMBEDDED_BELL_ALT_WAV;
+            outLen  = EMBEDDED_BELL_ALT_WAV_LEN;
+            return true;
+        case AudioProfile::VOICE_EVACUATE:
+            outData = EMBEDDED_VOICE_EVACUATE_WAV;
+            outLen  = EMBEDDED_VOICE_EVACUATE_WAV_LEN;
+            return true;
+        default:
+            outData = nullptr;
+            outLen  = 0;
+            return false;
+    }
 }
 
 #if (AUDIO_BACKEND_DEFAULT == AUDIO_BACKEND_I2S) && AUDIO_ES8311_ENABLED
@@ -225,50 +249,16 @@ void AudioManager::begin() {
 
     setAmpEnabled(false);
 
-    // Provisioning automatico su LittleFS dei 3 file .wav incorporati (utile dopo OTA senza uploadfs)
-    if (!LittleFS.exists("/audio")) {
-        LittleFS.mkdir("/audio");
-    }
+    // Rimuove eventuali file audio obsoleti su LittleFS senza consumare spazio al boot:
+    // i 3 file di default vengono letti direttamente da PROGMEM salvo override su LittleFS.
     if (LittleFS.exists("/audio/bell_3_rings.wav")) LittleFS.remove("/audio/bell_3_rings.wav");
     if (LittleFS.exists("/audio/siren_emergency.wav")) LittleFS.remove("/audio/siren_emergency.wav");
-
-    struct EmbeddedEntry { const char* path; const uint8_t* data; size_t len; };
-    const EmbeddedEntry defaults[3] = {
-        { "/audio/bell_standard.wav",  EMBEDDED_BELL_STANDARD_WAV,  EMBEDDED_BELL_STANDARD_WAV_LEN },
-        { "/audio/bell_alt.wav",       EMBEDDED_BELL_ALT_WAV,       EMBEDDED_BELL_ALT_WAV_LEN },
-        { "/audio/voice_evacuate.wav", EMBEDDED_VOICE_EVACUATE_WAV, EMBEDDED_VOICE_EVACUATE_WAV_LEN }
-    };
-    for (int i = 0; i < 3; ++i) {
-        bool needWrite = !LittleFS.exists(defaults[i].path);
-        if (!needWrite) {
-            File chk = LittleFS.open(defaults[i].path, FILE_READ);
-            if (!chk || chk.size() == 0) needWrite = true;
-            if (chk) chk.close();
-        }
-        if (needWrite) {
-            File out = LittleFS.open(defaults[i].path, FILE_WRITE);
-            if (out) {
-                uint8_t chunk[512];
-                size_t offset = 0;
-                while (offset < defaults[i].len) {
-                    size_t n = defaults[i].len - offset;
-                    if (n > sizeof(chunk)) n = sizeof(chunk);
-                    memcpy_P(chunk, defaults[i].data + offset, n);
-                    out.write(chunk, n);
-                    offset += n;
-                }
-                out.close();
-                Serial.printf("[AUDIO] Provisioning file .wav su LittleFS: %s (%u B)\n",
-                              defaults[i].path, (unsigned)defaults[i].len);
-            }
-        }
-    }
 
     if (_audioTaskHandle == nullptr) {
         xTaskCreatePinnedToCore(
             AudioManager::audioTask,
             "ChronoAudioTask",
-            6144,
+            4096,
             nullptr,
             2,
             &_audioTaskHandle,
@@ -357,23 +347,59 @@ struct WavInfo {
     uint32_t dataSize;
 };
 
-static bool parseWavFile(File& f, WavInfo& out) {
+struct WavReader {
+    bool useProgmem;
+    File file;
+    const uint8_t* mem;
+    size_t memLen;
+    size_t pos;
+
+    size_t readBytes(uint8_t* dst, size_t n) {
+        if (!useProgmem) {
+            int r = file.read(dst, n);
+            return (r > 0) ? static_cast<size_t>(r) : 0;
+        }
+        if (pos >= memLen) return 0;
+        size_t avail = memLen - pos;
+        size_t toCopy = (n < avail) ? n : avail;
+        memcpy_P(dst, mem + pos, toCopy);
+        pos += toCopy;
+        return toCopy;
+    }
+
+    bool seekTo(size_t offset) {
+        if (!useProgmem) return file.seek(offset);
+        if (offset > memLen) return false;
+        pos = offset;
+        return true;
+    }
+
+    size_t position() const {
+        return useProgmem ? pos : const_cast<File&>(file).position();
+    }
+
+    size_t available() const {
+        return useProgmem ? (memLen > pos ? memLen - pos : 0) : const_cast<File&>(file).available();
+    }
+};
+
+static bool parseWavReader(WavReader& r, WavInfo& out) {
     uint8_t hdr[12];
-    if (f.read(hdr, 12) != 12) return false;
+    if (r.readBytes(hdr, 12) != 12) return false;
     if (memcmp(hdr, "RIFF", 4) != 0 || memcmp(hdr + 8, "WAVE", 4) != 0) return false;
 
     bool gotFmt = false;
     bool gotData = false;
-    while (f.available() >= 8) {
+    while (r.available() >= 8) {
         uint8_t ch[8];
-        if (f.read(ch, 8) != 8) break;
+        if (r.readBytes(ch, 8) != 8) break;
         uint32_t chunkSize = static_cast<uint32_t>(ch[4]) |
                              (static_cast<uint32_t>(ch[5]) << 8) |
                              (static_cast<uint32_t>(ch[6]) << 16) |
                              (static_cast<uint32_t>(ch[7]) << 24);
         if (memcmp(ch, "fmt ", 4) == 0 && chunkSize >= 16) {
             uint8_t fmt[16];
-            if (f.read(fmt, 16) != 16) return false;
+            if (r.readBytes(fmt, 16) != 16) return false;
             uint16_t audioFmt = static_cast<uint16_t>(fmt[0]) | (static_cast<uint16_t>(fmt[1]) << 8);
             if (audioFmt != 1) return false; // Solo PCM
             out.channels = static_cast<uint16_t>(fmt[2]) | (static_cast<uint16_t>(fmt[3]) << 8);
@@ -383,16 +409,16 @@ static bool parseWavFile(File& f, WavInfo& out) {
                              (static_cast<uint32_t>(fmt[7]) << 24);
             out.bitsPerSample = static_cast<uint16_t>(fmt[14]) | (static_cast<uint16_t>(fmt[15]) << 8);
             if (chunkSize > 16) {
-                f.seek(f.position() + (chunkSize - 16));
+                r.seekTo(r.position() + (chunkSize - 16));
             }
             gotFmt = true;
         } else if (memcmp(ch, "data", 4) == 0) {
-            out.dataOffset = f.position();
+            out.dataOffset = r.position();
             out.dataSize = chunkSize;
             gotData = true;
             break;
         } else {
-            f.seek(f.position() + chunkSize);
+            r.seekTo(r.position() + chunkSize);
         }
     }
     return gotFmt && gotData && out.bitsPerSample == 16 && (out.channels == 1 || out.channels == 2);
@@ -404,27 +430,38 @@ bool AudioManager::playWavFromLittleFs(const char* path, bool loop) {
     (void)loop;
     return false;
 #else
-    if (!LittleFS.exists(path)) {
-        char err[96];
-        snprintf(err, sizeof(err), "File audio mancante su LittleFS: %s", path);
-        setError(err);
-        return false;
+    WavReader reader = {};
+    if (path && LittleFS.exists(path)) {
+        reader.useProgmem = false;
+        reader.file = LittleFS.open(path, FILE_READ);
+        if (!reader.file) {
+            setError("Impossibile aprire il file .wav su LittleFS.");
+            return false;
+        }
+    } else {
+        const uint8_t* embData = nullptr;
+        size_t embLen = 0;
+        if (!getEmbeddedWav(_pendingProfile, embData, embLen)) {
+            char err[96];
+            snprintf(err, sizeof(err), "File audio mancante: %s", path ? path : "");
+            setError(err);
+            return false;
+        }
+        reader.useProgmem = true;
+        reader.mem = embData;
+        reader.memLen = embLen;
+        reader.pos = 0;
     }
 
     if (!initHardwareBackend()) {
+        if (!reader.useProgmem && reader.file) reader.file.close();
         setError("Inizializzazione I2S/DAC hardware fallita.");
         return false;
     }
 
-    File f = LittleFS.open(path, FILE_READ);
-    if (!f) {
-        setError("Impossibile aprire il file .wav su LittleFS.");
-        return false;
-    }
-
     WavInfo info = {};
-    if (!parseWavFile(f, info)) {
-        f.close();
+    if (!parseWavReader(reader, info)) {
+        if (!reader.useProgmem && reader.file) reader.file.close();
         setError("Formato WAV non valido (richiesto PCM 16-bit).");
         return false;
     }
@@ -440,17 +477,17 @@ bool AudioManager::playWavFromLittleFs(const char* path, bool loop) {
     uint16_t outBuf[256]; // Stereo interleaved
 
     do {
-        f.seek(info.dataOffset);
+        reader.seekTo(info.dataOffset);
         uint32_t remaining = info.dataSize;
 
         while (remaining > 0 && !_stopRequested) {
-            size_t maxBytes = (info.channels == 1) ? sizeof(inBuf) : sizeof(inBuf);
+            size_t maxBytes = sizeof(inBuf);
             size_t toRead = (remaining < maxBytes) ? remaining : maxBytes;
-            int nRead = f.read(reinterpret_cast<uint8_t*>(inBuf), toRead);
-            if (nRead <= 0) break;
+            size_t nRead = reader.readBytes(reinterpret_cast<uint8_t*>(inBuf), toRead);
+            if (nRead == 0) break;
             remaining -= static_cast<uint32_t>(nRead);
 
-            size_t sampleCount = static_cast<size_t>(nRead) / 2;
+            size_t sampleCount = nRead / 2;
             size_t outIdx = 0;
 
             if (info.channels == 1) {
@@ -488,7 +525,7 @@ bool AudioManager::playWavFromLittleFs(const char* path, bool loop) {
 
     i2s_zero_dma_buffer(I2S_NUM_0);
     setAmpEnabled(false);
-    f.close();
+    if (!reader.useProgmem && reader.file) reader.file.close();
     return true;
 #endif
 }

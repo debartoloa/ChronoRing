@@ -5,6 +5,13 @@ Tutte le modifiche rilevanti al progetto **ChronoRing** sono documentate in ques
 Il formato è basato su [Keep a Changelog](https://keepachangelog.com/it/1.0.0/),
 e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.6.5] - 2026-11-30
+
+### Fixed
+- **Risolto boot loop e mancata risoluzione `chronoring.local` su ESP32 Classic (`AudioManager`, `WebServerHandler`)**:
+  - Rimosso il provisioning su `LittleFS` al boot (che esauriva la partizione LittleFS da `128 KB` su `ESP32 Classic`, causando `IntegerDivideByZero` in `lfs` e riavvii continui prima dell'avvio stabile di mDNS/WebServer).
+  - I 3 file `.wav` predefiniti vengono ora letti e serviti direttamente da `PROGMEM` (`embedded_audio.h`), mantenendo l'override automatico su LittleFS solo se l'utente carica file personalizzati via Web.
+
 ## [1.6.4] - 2026-11-30
 
 ### Fixed

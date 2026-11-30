@@ -2577,12 +2577,21 @@ void WebServerHandler::setupRoutes() {
             o["name"]    = AudioManager::profileToName(p);
             o["path"]    = path ? path : "";
             bool ex = (path && LittleFS.exists(path));
-            o["exists"]  = ex;
             size_t sz = 0;
             if (ex) {
                 File f = LittleFS.open(path, FILE_READ);
                 if (f) { sz = f.size(); f.close(); }
+                if (sz == 0) ex = false;
             }
+            if (!ex) {
+                const uint8_t* embData = nullptr;
+                size_t embLen = 0;
+                if (AudioManager::getEmbeddedWav(p, embData, embLen)) {
+                    ex = true;
+                    sz = embLen;
+                }
+            }
+            o["exists"]  = ex;
             o["size"] = sz;
         }
         String out;
@@ -2598,12 +2607,24 @@ void WebServerHandler::setupRoutes() {
         }
         uint8_t pVal = request->hasParam("profile") ? request->getParam("profile")->value().toInt() : 1;
         if (pVal < 1 || pVal > 4) pVal = 1;
-        const char* path = AudioManager::profileToPath(static_cast<AudioProfile>(pVal));
-        if (!path || !LittleFS.exists(path)) {
-            request->send(404, "application/json", "{\"message\":\"File .wav non trovato su LittleFS\"}");
+        AudioProfile prof = static_cast<AudioProfile>(pVal);
+        const char* path = AudioManager::profileToPath(prof);
+        if (path && LittleFS.exists(path)) {
+            File chk = LittleFS.open(path, FILE_READ);
+            size_t sz = chk ? chk.size() : 0;
+            if (chk) chk.close();
+            if (sz > 0) {
+                request->send(LittleFS, path, "audio/wav");
+                return;
+            }
+        }
+        const uint8_t* embData = nullptr;
+        size_t embLen = 0;
+        if (AudioManager::getEmbeddedWav(prof, embData, embLen)) {
+            request->send(200, "audio/wav", embData, embLen);
             return;
         }
-        request->send(LittleFS, path, "audio/wav");
+        request->send(404, "application/json", "{\"message\":\"File .wav non trovato\"}");
     });
 
     // 9g. API AUDIO PA: UPLOAD FILE WAV PERSONALIZZATO (POST /api/audio-upload?profile=1..4)

@@ -51,6 +51,7 @@ public:
     static uint8_t profileToDfTrack(AudioProfile p);
     static const char* stateToString(AudioState s);
     static bool fileExists(AudioProfile p);
+    static bool getEmbeddedWav(AudioProfile p, const uint8_t*& outData, size_t& outLen);
 
 private:
     static AudioStatus _status;
