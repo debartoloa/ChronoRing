@@ -1,21 +1,21 @@
 {
-  "version": "1.6.2",
-  "release_notes": "Separazione Audio PA / Relè (AudioManager): la riproduzione dei profili audio (1..4) non attiva più il relè; il relè viene azionato esclusivamente quando si sceglie il profilo 0 (*Solo Relè*) o il comando dedicato. | Res...",
+  "version": "1.6.3",
+  "release_notes": "Provisioning automatico dei file .wav su LittleFS da PROGMEM (AudioManager, embedded_audio.h): al boot il firmware verifica la presenza di bell_standard.wav, bell_alt.wav e voice_evacuate.wav su LittleFS e li scrive auto...",
   "targets": {
     "freenove_esp32s3_display": {
       "file": "chronoring_freenove_esp32s3_display.bin",
       "url": "https://raw.githubusercontent.com/debartoloa/ChronoRing/main/firmware/chronoring_freenove_esp32s3_display.bin",
-      "size": 1702832
+      "size": 1859376
     },
     "esp32_classic_headless": {
       "file": "chronoring_esp32_classic_headless.bin",
       "url": "https://raw.githubusercontent.com/debartoloa/ChronoRing/main/firmware/chronoring_esp32_classic_headless.bin",
-      "size": 1316080
+      "size": 1472656
     },
     "esp32_c3_headless": {
       "file": "chronoring_esp32c3_headless.bin",
       "url": "https://raw.githubusercontent.com/debartoloa/ChronoRing/main/firmware/chronoring_esp32c3_headless.bin",
-      "size": 1370288
+      "size": 1526912
     }
   }
 }

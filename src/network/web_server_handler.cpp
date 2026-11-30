@@ -955,19 +955,36 @@ async function triggerEmergency(profile, loop, label) {
   }
 }
 
-function previewAudioInBrowser() {
+async function previewAudioInBrowser() {
   const profile = parseInt(document.getElementById('manualAudioProfile').value, 10);
   if (profile === 0) {
     showToast('Il profilo "Solo Relè" non ha un file audio da ascoltare.', true);
     return;
   }
-  const player = document.getElementById('audioPreviewPlayer');
-  player.src = '/api/audio-file?profile=' + profile + '&t=' + Date.now();
-  player.play().then(() => {
+  const el = document.getElementById('audioLiveStatus');
+  if (el) { el.style.color = '#38BDF8'; el.textContent = '⏳ Caricamento anteprima audio...'; }
+  try {
+    const r = await fetch('/api/audio-file?profile=' + profile + '&t=' + Date.now());
+    if (!r.ok) {
+      let errMsg = 'HTTP ' + r.status;
+      try { const d = await r.json(); if (d && d.message) errMsg = d.message + ' (' + errMsg + ')'; } catch (_) {}
+      if (el) { el.style.color = '#fca5a5'; el.textContent = '❌ Errore anteprima: ' + errMsg; }
+      showToast('Errore anteprima: ' + errMsg, true);
+      return;
+    }
+    const blob = await r.blob();
+    const url = URL.createObjectURL(blob);
+    const player = document.getElementById('audioPreviewPlayer');
+    if (player._lastBlobUrl) URL.revokeObjectURL(player._lastBlobUrl);
+    player._lastBlobUrl = url;
+    player.src = url;
+    await player.play();
+    if (el) { el.style.color = '#34d399'; el.textContent = '🎧 Anteprima in riproduzione nel browser (PA spento)'; }
     showToast('Anteprima audio avviata solo su questo dispositivo (PA disattivato).');
-  }).catch(() => {
-    showToast('Impossibile riprodurre il file .wav nel browser (file mancante o formato non valido).', true);
-  });
+  } catch (e) {
+    if (el) { el.style.color = '#fca5a5'; el.textContent = '❌ Impossibile riprodurre anteprima: ' + (e.message || 'Errore browser'); }
+    showToast('Impossibile riprodurre il file .wav nel browser: ' + (e.message || 'Errore'), true);
+  }
 }
 
 async function saveAudioVolume() {

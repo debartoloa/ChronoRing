@@ -5,6 +5,12 @@ Tutte le modifiche rilevanti al progetto **ChronoRing** sono documentate in ques
 Il formato è basato su [Keep a Changelog](https://keepachangelog.com/it/1.0.0/),
 e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.6.3] - 2026-11-30
+
+### Fixed
+- **Provisioning automatico dei file `.wav` su LittleFS da `PROGMEM` (`AudioManager`, `embedded_audio.h`)**: al boot il firmware verifica la presenza di `bell_standard.wav`, `bell_alt.wav` e `voice_evacuate.wav` su LittleFS e li scrive automaticamente se mancanti, risolvendo l'errore di file audio mancante dopo aggiornamenti OTA senza `uploadfs`.
+- **Anteprima audio nel browser (`WebServerHandler`)**: sostituita la sorgente diretta con `fetch()` → `Blob` + `URL.createObjectURL()` con stato di caricamento ed errore HTTP esplicito.
+
 ## [1.6.2] - 2026-11-30
 
 ### Changed

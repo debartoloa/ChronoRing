@@ -1,4 +1,5 @@
 #include "audio_manager.h"
+#include "embedded_audio.h"
 #include "../hardware_pins.h"
 #include "../config_manager.h"
 #include "../relay_controller.h"
@@ -223,6 +224,45 @@ void AudioManager::begin() {
     }
 
     setAmpEnabled(false);
+
+    // Provisioning automatico su LittleFS dei 3 file .wav incorporati (utile dopo OTA senza uploadfs)
+    if (!LittleFS.exists("/audio")) {
+        LittleFS.mkdir("/audio");
+    }
+    if (LittleFS.exists("/audio/bell_3_rings.wav")) LittleFS.remove("/audio/bell_3_rings.wav");
+    if (LittleFS.exists("/audio/siren_emergency.wav")) LittleFS.remove("/audio/siren_emergency.wav");
+
+    struct EmbeddedEntry { const char* path; const uint8_t* data; size_t len; };
+    const EmbeddedEntry defaults[3] = {
+        { "/audio/bell_standard.wav",  EMBEDDED_BELL_STANDARD_WAV,  EMBEDDED_BELL_STANDARD_WAV_LEN },
+        { "/audio/bell_alt.wav",       EMBEDDED_BELL_ALT_WAV,       EMBEDDED_BELL_ALT_WAV_LEN },
+        { "/audio/voice_evacuate.wav", EMBEDDED_VOICE_EVACUATE_WAV, EMBEDDED_VOICE_EVACUATE_WAV_LEN }
+    };
+    for (int i = 0; i < 3; ++i) {
+        bool needWrite = !LittleFS.exists(defaults[i].path);
+        if (!needWrite) {
+            File chk = LittleFS.open(defaults[i].path, FILE_READ);
+            if (!chk || chk.size() == 0) needWrite = true;
+            if (chk) chk.close();
+        }
+        if (needWrite) {
+            File out = LittleFS.open(defaults[i].path, FILE_WRITE);
+            if (out) {
+                uint8_t chunk[512];
+                size_t offset = 0;
+                while (offset < defaults[i].len) {
+                    size_t n = defaults[i].len - offset;
+                    if (n > sizeof(chunk)) n = sizeof(chunk);
+                    memcpy_P(chunk, defaults[i].data + offset, n);
+                    out.write(chunk, n);
+                    offset += n;
+                }
+                out.close();
+                Serial.printf("[AUDIO] Provisioning file .wav su LittleFS: %s (%u B)\n",
+                              defaults[i].path, (unsigned)defaults[i].len);
+            }
+        }
+    }
 
     if (_audioTaskHandle == nullptr) {
         xTaskCreatePinnedToCore(
