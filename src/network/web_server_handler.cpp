@@ -114,7 +114,7 @@ static const char DASHBOARD_HTML[] PROGMEM = R"rawliteral(
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ChronoRing - Dashboard</title>
 <style>
-  :root{--bg:#060d1f;--card:#0d1b36;--card2:#112344;--cyan:#00d4ff;--gold:#f59e0b;--green:#10b981;--danger:#ef4444;--text:#e2e8f0;--muted:#94a3b8;}
+  :root{color-scheme:dark;--bg:#060d1f;--card:#0d1b36;--card2:#112344;--cyan:#00d4ff;--gold:#f59e0b;--green:#10b981;--danger:#ef4444;--text:#e2e8f0;--muted:#94a3b8;}
   *{box-sizing:border-box;margin:0;padding:0;font-family:'Segoe UI',system-ui,sans-serif;}
   body{background:#060d1f;color:var(--text);padding-bottom:40px;}
   header{background:linear-gradient(90deg,#08142c,#0d2247,#08142c);border-bottom:1px solid rgba(0,212,255,0.3);padding:14px 22px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;}
@@ -127,6 +127,7 @@ static const char DASHBOARD_HTML[] PROGMEM = R"rawliteral(
   .btn-cyan{background:linear-gradient(135deg,#0284c7,#00d4ff);color:#041022;}
   .btn-gold{background:linear-gradient(135deg,#d97706,#fbbf24);color:#1e1103;font-weight:700;}
   .btn-danger{background:rgba(239,68,68,0.18);color:#fca5a5;border:1px solid rgba(239,68,68,0.4);}
+  .btn-red{background:linear-gradient(135deg,#b91c1c,#ef4444);color:#fff;border:1px solid rgba(248,113,113,0.45);font-weight:700;}
   .btn-outline{background:rgba(0,212,255,0.1);color:var(--cyan);border:1px solid rgba(0,212,255,0.35);}
   .btn:hover{filter:brightness(1.12);}
   .container{max-width:1240px;margin:22px auto;padding:0 16px;display:grid;grid-template-columns:repeat(auto-fit,minmax(310px,1fr));gap:18px;}
@@ -168,10 +169,14 @@ static const char DASHBOARD_HTML[] PROGMEM = R"rawliteral(
   .preset-btn{border:1px solid rgba(255,255,255,0.12);background:rgba(255,255,255,0.04);color:var(--muted);border-radius:99px;padding:2px 7px;font-size:0.68rem;font-weight:600;cursor:pointer;transition:0.15s;}
   .preset-btn:hover{border-color:var(--cyan);color:#e2e8f0;}
   .preset-btn.active{background:rgba(16,185,129,0.22);border-color:var(--green);color:#34d399;}
-  input[type="time"],input[type="number"],input[type="text"],input[type="password"]{background:#071022;border:1px solid rgba(0,212,255,0.3);color:#fff;padding:8px 10px;border-radius:8px;font-size:0.92rem;}
+  input[type="time"],input[type="number"],input[type="text"],input[type="password"],select{background:#071022;border:1px solid rgba(0,212,255,0.32);color:var(--text);padding:9px 11px;border-radius:9px;font-size:0.92rem;outline:none;transition:border-color 0.2s,box-shadow 0.2s;}
+  select{cursor:pointer;color-scheme:dark;}
+  select:focus,input:focus{border-color:var(--cyan);box-shadow:0 0 0 2px rgba(0,212,255,0.2);}
+  select option{background:#09152b;color:var(--text);}
+  input[type="range"]{accent-color:var(--cyan);cursor:pointer;}
   .form-grid{display:grid;gap:12px;}
   .form-group label{display:block;font-size:0.8rem;color:var(--muted);margin-bottom:5px;}
-  .form-group input{width:100%;}
+  .form-group input,.form-group select{width:100%;}
   .logo-preview-wrap{display:flex;align-items:center;gap:14px;background:#071022;padding:12px;border-radius:10px;border:1px dashed rgba(0,212,255,0.3);}
   canvas#logoCanvas{background:#0B0F17;border:1px solid rgba(255,255,255,0.15);border-radius:8px;flex-shrink:0;}
   .modal-overlay{position:fixed;inset:0;background:rgba(4,10,24,0.82);backdrop-filter:blur(4px);display:none;align-items:center;justify-content:center;z-index:1000;padding:16px;}
@@ -289,7 +294,7 @@ static const char DASHBOARD_HTML[] PROGMEM = R"rawliteral(
   <div class="card" style="border-color:rgba(239,68,68,0.45);">
     <h2 style="color:#fca5a5;"><span class="icon">🚨</span> Allarmi &amp; Emergenza (PA)</h2>
     <p style="font-size:.82rem;color:var(--muted);margin-bottom:12px;">
-      Comandi rapidi con conferma anti-pressione accidentale. Attivano il relè di priorità PA 300 ms prima dell'audio.
+      Comandi rapidi con conferma anti-pressione accidentale per l'invio immediato sulla filodiffusione PA (senza attivare il relè).
     </p>
     <div style="display:flex;flex-direction:column;gap:10px;">
       <button class="btn btn-red" style="justify-content:center;padding:12px;" onclick="triggerEmergency(3, false, 'Allarme 3 Squilli (3× Campanella 1)')">

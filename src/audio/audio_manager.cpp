@@ -486,10 +486,6 @@ void AudioManager::audioTask(void* pvParameters) {
             AudioProfile prof = _pendingProfile;
             bool loop = _pendingLoop;
 
-            // 1. Priorità Filodiffusione: attiva Relè 300ms PRIMA dell'audio
-            RelayController::setAudioPriorityActive(true);
-            vTaskDelay(pdMS_TO_TICKS(RELAY_PRE_ROLL_MS));
-
             bool ok = false;
             if (!_stopRequested) {
                 if (prof == AudioProfile::BELL_3_RINGS_EMERGENCY) {
@@ -515,10 +511,6 @@ void AudioManager::audioTask(void* pvParameters) {
                     #endif
                 }
             }
-
-            // 2. Post-roll 300ms DOPO la fine audio prima di rilasciare il Relè
-            vTaskDelay(pdMS_TO_TICKS(RELAY_POST_ROLL_MS));
-            RelayController::setAudioPriorityActive(false);
 
             if (ok || _stopRequested) {
                 if (_mutex && xSemaphoreTake(_mutex, portMAX_DELAY) == pdTRUE) {

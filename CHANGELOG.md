@@ -5,6 +5,12 @@ Tutte le modifiche rilevanti al progetto **ChronoRing** sono documentate in ques
 Il formato è basato su [Keep a Changelog](https://keepachangelog.com/it/1.0.0/),
 e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.6.2] - 2026-11-30
+
+### Changed
+- **Separazione Audio PA / Relè (`AudioManager`)**: la riproduzione dei profili audio (`1`..`4`) non attiva più il relè; il relè viene azionato esclusivamente quando si sceglie il profilo `0` (*Solo Relè*) o il comando dedicato.
+- **Restyling UI Menu Audio & Pulsanti (`WebServerHandler`)**: aggiunti gli stili dark theme su `<select>`, `<option>`, `input[type="range"]` (`color-scheme: dark`, sfondo `#071022`, bordi cyan) e definita la classe `.btn-red` per i pulsanti **STOP AUDIO** e **Allarmi & Emergenza**.
+
 ## [1.6.1] - 2026-11-30
 
 ### Changed

@@ -1,21 +1,21 @@
 {
-  "version": "1.6.1",
-  "release_notes": "Sostituzione tracce audio PA con i 3 file reali (data/audio/): | Profilo BELL_3_RINGS_EMERGENCY: implementata la sequenza italiana di allarme triplo ripetendo 3 volte bell_standard.wav con pausa di 600 ms sotto priorità ...",
+  "version": "1.6.2",
+  "release_notes": "Separazione Audio PA / Relè (AudioManager): la riproduzione dei profili audio (1..4) non attiva più il relè; il relè viene azionato esclusivamente quando si sceglie il profilo 0 (*Solo Relè*) o il comando dedicato. | Res...",
   "targets": {
     "freenove_esp32s3_display": {
       "file": "chronoring_freenove_esp32s3_display.bin",
       "url": "https://raw.githubusercontent.com/debartoloa/ChronoRing/main/firmware/chronoring_freenove_esp32s3_display.bin",
-      "size": 1702608
+      "size": 1702832
     },
     "esp32_classic_headless": {
       "file": "chronoring_esp32_classic_headless.bin",
       "url": "https://raw.githubusercontent.com/debartoloa/ChronoRing/main/firmware/chronoring_esp32_classic_headless.bin",
-      "size": 1315824
+      "size": 1316080
     },
     "esp32_c3_headless": {
       "file": "chronoring_esp32c3_headless.bin",
       "url": "https://raw.githubusercontent.com/debartoloa/ChronoRing/main/firmware/chronoring_esp32c3_headless.bin",
-      "size": 1369808
+      "size": 1370288
     }
   }
 }
