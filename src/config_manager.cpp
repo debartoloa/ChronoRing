@@ -173,7 +173,7 @@ void ConfigManager::loadDefaults(SystemConfig& cfg) {
         item.minute = t.m;
         item.daysMask = DAYS_MON_TO_SAT_MASK;
         item.enabled = true;
-        item.audioProfile = 1; // BELL_STANDARD
+        item.audioProfile = 0; // RELAY_ONLY (Campanella Relè Classica)
         strlcpy(item.label, t.label, sizeof(item.label));
         cfg.schedule.push_back(item);
     }
@@ -335,8 +335,8 @@ bool ConfigManager::loadFromFileInternal() {
                 item.minute = static_cast<uint8_t>(m);
                 item.daysMask = obj["days_mask"] | DAYS_MON_TO_SAT_MASK;
                 item.enabled = obj["enabled"] | true;
-                uint8_t ap = obj["audio_profile"] | 1;
-                item.audioProfile = (ap > 4) ? 1 : ap;
+                uint8_t ap = obj["audio_profile"] | 0;
+                item.audioProfile = (ap > 4) ? 0 : ap;
                 const char* lbl = obj["label"] | "Campanella";
                 if (strlen(lbl) == 0) {
                     lbl = "Campanella";
@@ -963,8 +963,8 @@ bool ConfigManager::importConfigJson(const String& jsonStr, String& errorOut) {
                 item.minute = static_cast<uint8_t>(m);
                 item.daysMask = obj["days_mask"] | DAYS_MON_TO_SAT_MASK;
                 item.enabled = obj["enabled"] | true;
-                uint8_t ap = obj["audio_profile"] | 1;
-                item.audioProfile = (ap > 4) ? 1 : ap;
+                uint8_t ap = obj["audio_profile"] | 0;
+                item.audioProfile = (ap > 4) ? 0 : ap;
                 String lblStr = String(obj["label"] | "Campanella");
                 lblStr.trim();
                 const char* finalLbl = lblStr.length() > 0 ? lblStr.c_str() : "Campanella";

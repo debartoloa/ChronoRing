@@ -5,6 +5,13 @@ Tutte le modifiche rilevanti al progetto **ChronoRing** sono documentate in ques
 Il formato è basato su [Keep a Changelog](https://keepachangelog.com/it/1.0.0/),
 e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.6.6] - 2026-12-02
+
+### Fixed
+- **Ripristino azionamento Relè predefinito (`ConfigManager`, `GuiManager`, `WebServerHandler`)**:
+  - Impostato `0` (`RELAY_ONLY` — *Campanella Relè Classica*) come profilo predefinito per gli orari di default, per i JSON esistenti privi del campo `audio_profile`, per i nuovi orari aggiunti da Web UI e per il selettore manuale.
+  - Ripristinata l'attivazione del relè (`RelayController::trigger`) sul pulsante touch `SUONA` del display LVGL quando non è in corso una riproduzione audio PA.
+
 ## [1.6.5] - 2026-11-30
 
 ### Fixed

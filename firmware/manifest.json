@@ -1,21 +1,21 @@
 {
-  "version": "1.6.5",
-  "release_notes": "Risolto boot loop e mancata risoluzione chronoring.local su ESP32 Classic (AudioManager, WebServerHandler):",
+  "version": "1.6.6",
+  "release_notes": "Ripristino azionamento Relè predefinito (ConfigManager, GuiManager, WebServerHandler):",
   "targets": {
     "freenove_esp32s3_display": {
       "file": "chronoring_freenove_esp32s3_display.bin",
       "url": "https://raw.githubusercontent.com/debartoloa/ChronoRing/main/firmware/chronoring_freenove_esp32s3_display.bin",
-      "size": 1859920
+      "size": 1859968
     },
     "esp32_classic_headless": {
       "file": "chronoring_esp32_classic_headless.bin",
       "url": "https://raw.githubusercontent.com/debartoloa/ChronoRing/main/firmware/chronoring_esp32_classic_headless.bin",
-      "size": 1472832
+      "size": 1472880
     },
     "esp32_c3_headless": {
       "file": "chronoring_esp32c3_headless.bin",
       "url": "https://raw.githubusercontent.com/debartoloa/ChronoRing/main/firmware/chronoring_esp32c3_headless.bin",
-      "size": 1526592
+      "size": 1526624
     }
   }
 }

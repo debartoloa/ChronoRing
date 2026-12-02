@@ -1076,8 +1076,9 @@ void GuiManager::onRingNowClicked(lv_event_t* e) {
         Serial.println("[GUI] Pressione touch [STOP] -> Arresto audio PA");
         AudioManager::stop();
     } else {
-        Serial.println("[GUI] Pressione touch [SUONA] -> Avvio profilo BELL_STANDARD");
-        AudioManager::play(AudioProfile::BELL_STANDARD, false);
+        uint32_t pulseMs = ConfigManager::getRelayPulseMs();
+        Serial.printf("[GUI] Pressione touch [SUONA] -> Attivazione relè per %u ms\n", pulseMs);
+        RelayController::trigger(pulseMs);
     }
     _lastTextRefreshMs = 0;
     refreshDynamicData();

@@ -241,11 +241,11 @@ static const char DASHBOARD_HTML[] PROGMEM = R"rawliteral(
     <div class="form-group" style="margin-bottom:12px;">
       <label>Profilo Audio Manuale (Filodiffusione PA)</label>
       <select id="manualAudioProfile">
-        <option value="1">🔔 Campanella 1 (Normale)</option>
-        <option value="2">🔔 Campanella 2 (Alternativa)</option>
-        <option value="3">🔔🔔🔔 Allarme 3 Squilli (3× Campanella 1)</option>
-        <option value="4">📢 Allarme: Evacuare l'Istituto</option>
-        <option value="0">⚡ Solo Relè (Senza Audio)</option>
+        <option value="0" selected>⚡ Campanella Relè (Classica)</option>
+        <option value="1">🔔 Campanella 1 (Filodiffusione PA)</option>
+        <option value="2">🔔 Campanella 2 (Alternativa PA)</option>
+        <option value="3">🔔🔔🔔 Allarme 3 Squilli (3× PA)</option>
+        <option value="4">📢 Allarme: Evacuare l'Istituto (PA)</option>
       </select>
     </div>
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">
@@ -1198,11 +1198,11 @@ function renderSchedule(focusIdx = -1, isNewRow = false) {
       <td><input type="text" id="schedLabel_${idx}" maxlength="30" placeholder="Es. 1ª Ora, Ricreazione, Uscita..." value="${escapeAttr(item.label || '')}" style="width:100%;min-width:160px;" oninput="scheduleData[${idx}].label = this.value;"></td>
       <td>
         <select onchange="scheduleData[${idx}].audio_profile = parseInt(this.value, 10)" style="min-width:145px;">
-          <option value="1" ${(item.audio_profile === undefined || item.audio_profile === 1) ? 'selected' : ''}>🔔 Campanella 1</option>
-          <option value="2" ${item.audio_profile === 2 ? 'selected' : ''}>🔔 Campanella 2</option>
-          <option value="3" ${item.audio_profile === 3 ? 'selected' : ''}>🔔 3 Squilli (3×)</option>
-          <option value="4" ${item.audio_profile === 4 ? 'selected' : ''}>📢 Evacuazione</option>
-          <option value="0" ${item.audio_profile === 0 ? 'selected' : ''}>⚡ Solo Relè</option>
+          <option value="0" ${(item.audio_profile === undefined || item.audio_profile === 0) ? 'selected' : ''}>⚡ Relè (Classica)</option>
+          <option value="1" ${item.audio_profile === 1 ? 'selected' : ''}>🔔 Campanella 1 (PA)</option>
+          <option value="2" ${item.audio_profile === 2 ? 'selected' : ''}>🔔 Campanella 2 (PA)</option>
+          <option value="3" ${item.audio_profile === 3 ? 'selected' : ''}>🔔 3 Squilli (3× PA)</option>
+          <option value="4" ${item.audio_profile === 4 ? 'selected' : ''}>📢 Evacuazione (PA)</option>
         </select>
       </td>
       <td class="days-cell">
@@ -1233,7 +1233,7 @@ function renderSchedule(focusIdx = -1, isNewRow = false) {
 }
 
 function addScheduleRow() {
-  scheduleData.push({time: '', label: '', audio_profile: 1, days_mask: 126, enabled: true});
+  scheduleData.push({time: '', label: '', audio_profile: 0, days_mask: 126, enabled: true});
   activeScheduleRow = scheduleData.length - 1;
   renderSchedule(activeScheduleRow, true);
   showToast('Nuova riga aggiunta: inserisci orario, etichetta e giorni, poi premi SALVA.');
@@ -2730,8 +2730,8 @@ void WebServerHandler::setupRoutes() {
                     item.daysMask = obj["days_mask"].is<int>()
                                         ? static_cast<uint8_t>(obj["days_mask"].as<int>() & 0x7F)
                                         : ConfigManager::DAYS_MON_TO_SAT_MASK;
-                    uint8_t ap = obj["audio_profile"] | 1;
-                    item.audioProfile = (ap > 4) ? 1 : ap;
+                    uint8_t ap = obj["audio_profile"] | 0;
+                    item.audioProfile = (ap > 4) ? 0 : ap;
                     item.enabled = obj["enabled"] | true;
                     String lblStr = String(obj["label"] | "Campanella");
                     lblStr.trim();
