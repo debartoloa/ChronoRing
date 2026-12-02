@@ -9,7 +9,7 @@
  */
 
 // Versione corrente del firmware ChronoRing (esposta su seriale, Dashboard Web e pagina OTA)
-#define CHRONORING_FW_VERSION "1.6.6"
+#define CHRONORING_FW_VERSION "1.6.7"
 #ifndef FW_VERSION
     #define FW_VERSION CHRONORING_FW_VERSION
 #endif

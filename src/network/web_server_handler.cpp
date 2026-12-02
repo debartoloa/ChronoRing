@@ -383,7 +383,7 @@ static const char DASHBOARD_HTML[] PROGMEM = R"rawliteral(
   </div>
 
   <!-- PERSONALIZZAZIONE ISTITUTO & RISPARMIO DISPLAY -->
-  <div class="card card-full">
+  <div id="displayPersonalizationCard" class="card card-full" style="display:none;">
     <h2>
       <span>🏫 Personalizzazione Istituto &amp; Risparmio Display</span>
       <span id="logoStatusBadge" class="badge badge-warn">Nessun Logo</span>
@@ -658,6 +658,8 @@ async function fetchStatus() {
       hm.textContent = d.has_display ? '🖥️ Display Touch Attivo' : '⚡ Headless (Web/Scheduler)';
       hm.style.color = d.has_display ? '#00d4ff' : '#94a3b8';
     }
+    const dpc = document.getElementById('displayPersonalizationCard');
+    if (dpc) dpc.style.display = d.has_display ? 'block' : 'none';
     if (d.fw_version) {
       const fv = 'v' + d.fw_version;
       const fwEl = document.getElementById('fwVer');

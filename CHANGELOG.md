@@ -5,6 +5,11 @@ Tutte le modifiche rilevanti al progetto **ChronoRing** sono documentate in ques
 Il formato è basato su [Keep a Changelog](https://keepachangelog.com/it/1.0.0/),
 e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.6.7] - 2026-12-02
+
+### Changed
+- **Web UI Headless (`WebServerHandler`)**: nascosta automaticamente la card **"Personalizzazione Istituto & Risparmio Display"** (timeout schermo, spegnimento display, logo e nome in standby) sui dispositivi **Headless** (`has_display == false`).
+
 ## [1.6.6] - 2026-12-02
 
 ### Fixed
