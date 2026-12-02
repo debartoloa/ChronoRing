@@ -123,13 +123,20 @@ static const char DASHBOARD_HTML[] PROGMEM = R"rawliteral(
   .brand h1{font-size:1.35rem;letter-spacing:1.5px;text-transform:uppercase;color:var(--cyan);}
   .brand #netInfo{font-size:0.78rem;color:var(--muted);display:block;}
   .nav-btns{display:flex;gap:10px;align-items:center;}
-  .btn{padding:9px 15px;border-radius:9px;border:none;font-weight:600;font-size:0.88rem;cursor:pointer;transition:0.2s;text-decoration:none;display:inline-flex;align-items:center;gap:6px;}
+  .btn{padding:10px 15px;min-height:42px;border-radius:10px;border:none;font-weight:600;font-size:0.88rem;cursor:pointer;transition:transform 0.15s,filter 0.2s,border-color 0.2s;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:8px;touch-action:manipulation;}
+  .btn:active{transform:scale(0.98);}
   .btn-cyan{background:linear-gradient(135deg,#0284c7,#00d4ff);color:#041022;}
-  .btn-gold{background:linear-gradient(135deg,#d97706,#fbbf24);color:#1e1103;font-weight:700;}
+  .btn-gold{background:linear-gradient(135deg,#d97706,#fbbf24);color:#1e1103;font-weight:700;box-shadow:0 6px 18px -4px rgba(245,158,11,0.4);}
   .btn-danger{background:rgba(239,68,68,0.18);color:#fca5a5;border:1px solid rgba(239,68,68,0.4);}
   .btn-red{background:linear-gradient(135deg,#b91c1c,#ef4444);color:#fff;border:1px solid rgba(248,113,113,0.45);font-weight:700;}
+  .btn-slate{background:#122444;color:var(--text);border:1px solid rgba(148,163,184,0.28);}
+  .btn-slate:hover{border-color:var(--cyan);color:#fff;}
+  .btn-emerg-warn{background:rgba(245,158,11,0.12);color:#fde68a;border:1px solid rgba(245,158,11,0.45);justify-content:flex-start;padding:12px 14px;}
+  .btn-emerg-crit{background:rgba(239,68,68,0.14);color:#fecaca;border:1px solid rgba(239,68,68,0.48);justify-content:flex-start;padding:12px 14px;}
   .btn-outline{background:rgba(0,212,255,0.1);color:var(--cyan);border:1px solid rgba(0,212,255,0.35);}
   .btn:hover{filter:brightness(1.12);}
+  .pa-grid-2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;}
+  .card-title{display:inline-flex;align-items:center;gap:8px;}
   .container{max-width:1240px;margin:22px auto;padding:0 16px;display:grid;grid-template-columns:repeat(auto-fit,minmax(310px,1fr));gap:18px;}
   .card{background:var(--card);border:1px solid rgba(0,212,255,0.22);border-radius:14px;padding:20px;box-shadow:0 8px 25px rgba(0,0,0,0.35);}
   .card-full{grid-column:1 / -1;}
@@ -235,96 +242,147 @@ static const char DASHBOARD_HTML[] PROGMEM = R"rawliteral(
     </div>
   </div>
 
-  <!-- COMANDI RAPIDI & SOSPENSIONE -->
-  <div class="card">
-    <h2><span>⚡ Controllo Rapido Campanella</span></h2>
-    <div class="form-group" style="margin-bottom:12px;">
-      <label>Profilo Audio Manuale (Filodiffusione PA)</label>
-      <select id="manualAudioProfile">
-        <option value="0" selected>⚡ Campanella Relè (Classica)</option>
-        <option value="1">🔔 Campanella 1 (Filodiffusione PA)</option>
-        <option value="2">🔔 Campanella 2 (Alternativa PA)</option>
-        <option value="3">🔔🔔🔔 Allarme 3 Squilli (3× PA)</option>
-        <option value="4">📢 Allarme: Evacuare l'Istituto (PA)</option>
-      </select>
-    </div>
-    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">
-      <button id="btnPlayManual" class="btn btn-gold" style="flex:2;min-width:160px;justify-content:center;padding:14px;font-size:1rem;" onclick="playManualAudio()">
-        🔊 RIPRODUCI / SUONA ORA
+  <!-- CARD 2: CAMPANELLA RELÈ & SOSPENSIONE -->
+  <div class="card" style="display:flex;flex-direction:column;justify-content:space-between;">
+    <div>
+      <h2>
+        <span class="card-title">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+          Campanella Rel&egrave; &amp; Sospensione
+        </span>
+      </h2>
+      <p style="font-size:0.82rem;color:var(--muted);margin-bottom:14px;">
+        Comando diretto della campanella elettrica collegata al rel&egrave; fisico e blocco automatico orari.
+      </p>
+      <button class="btn btn-gold" style="width:100%;padding:15px;font-size:1rem;margin-bottom:14px;" onclick="ringNow()">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+        SUONA CAMPANELLA (REL&Egrave;)
       </button>
-      <button id="btnStopAudio" class="btn btn-red" style="flex:1;min-width:120px;justify-content:center;padding:14px;font-size:1rem;" onclick="stopAudioPlayback()">
-        ⏹ STOP AUDIO
-      </button>
-    </div>
-    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px;">
-      <button class="btn btn-cyan" style="padding:8px 12px;font-size:.85rem;" onclick="previewAudioInBrowser()">🎧 Anteprima nel Browser</button>
-      <div id="audioLiveStatus" style="font-size:.82rem;color:var(--muted);flex:1;min-width:180px;">Stato audio: in attesa...</div>
-    </div>
-    <audio id="audioPreviewPlayer" style="display:none;"></audio>
-    <div class="form-group" style="margin-bottom:14px;">
-      <label>Volume Audio PA: <strong id="audioVolumeVal">85</strong>%</label>
-      <div style="display:flex;gap:8px;align-items:center;">
-        <input type="range" id="audioVolume" min="0" max="100" value="85" style="flex:1;" oninput="document.getElementById('audioVolumeVal').textContent=this.value">
-        <button class="btn btn-cyan" onclick="saveAudioVolume()">Salva Vol.</button>
+      <div class="toggle-row" style="margin-bottom:14px;">
+        <div>
+          <strong>Sospensione Globale</strong>
+          <div style="font-size:0.8rem;color:var(--muted);margin-top:2px;">Blocca tutti i suoni automatici programmati</div>
+        </div>
+        <label class="switch">
+          <input type="checkbox" id="chkSuspended" onchange="toggleSuspend(this.checked)">
+          <span class="slider danger-slider"></span>
+        </label>
       </div>
     </div>
-
-    <div class="toggle-row">
-      <div>
-        <strong>Sospensione Globale</strong>
-        <div style="font-size:0.8rem;color:var(--muted);margin-top:2px;">Blocca tutti i suoni automatici programmati</div>
-      </div>
-      <label class="switch">
-        <input type="checkbox" id="chkSuspended" onchange="toggleSuspend(this.checked)">
-        <span class="slider danger-slider"></span>
-      </label>
-    </div>
-
-    <hr style="border:none;border-top:1px solid rgba(255,255,255,0.08);margin:16px 0 14px;">
-    <div class="form-group">
-      <label>Durata Impulso Relè (ms) — [Min: 200 ms | Hard Cap Max: 10000 ms]</label>
-      <div style="display:flex;gap:8px;">
-        <input type="number" id="pulseMs" min="200" max="10000" step="100" value="3000">
-        <button class="btn btn-cyan" onclick="savePulse()">Salva</button>
+    <div style="border-top:1px solid rgba(255,255,255,0.08);padding-top:14px;">
+      <div class="form-group">
+        <label>Durata Impulso Rel&egrave; (ms) &mdash; [Min: 200 ms | Max: 10000 ms]</label>
+        <div style="display:flex;gap:8px;">
+          <input type="number" id="pulseMs" min="200" max="10000" step="100" value="3000">
+          <button class="btn btn-slate" onclick="savePulse()">Salva</button>
+        </div>
       </div>
     </div>
   </div>
 
-  <!-- ALLARMI & EMERGENZA -->
-  <div class="card" style="border-color:rgba(239,68,68,0.45);">
-    <h2 style="color:#fca5a5;"><span class="icon">🚨</span> Allarmi &amp; Emergenza (PA)</h2>
-    <p style="font-size:.82rem;color:var(--muted);margin-bottom:12px;">
-      Comandi rapidi con conferma anti-pressione accidentale per l'invio immediato sulla filodiffusione PA (senza attivare il relè).
-    </p>
-    <div style="display:flex;flex-direction:column;gap:10px;">
-      <button class="btn btn-red" style="justify-content:center;padding:12px;" onclick="triggerEmergency(3, false, 'Allarme 3 Squilli (3× Campanella 1)')">
-        🔔🔔🔔 Allarme 3 Squilli (3× Campanella 1)
+  <!-- CARD 3: FILODIFFUSIONE AUDIO (PA) -->
+  <div class="card" style="display:flex;flex-direction:column;justify-content:space-between;">
+    <div>
+      <h2>
+        <span class="card-title">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+          Filodiffusione Audio (PA)
+        </span>
+      </h2>
+      <div class="form-group" style="margin-bottom:12px;">
+        <label>Traccia Audio da Riprodurre (senza rel&egrave;)</label>
+        <select id="manualAudioProfile">
+          <option value="1" selected>Campanella 1 (Normale)</option>
+          <option value="2">Campanella 2 (Alternativa)</option>
+          <option value="3">Allarme 3 Squilli (3&times; Campanella 1)</option>
+          <option value="4">Allarme: Evacuare l'Istituto</option>
+        </select>
+      </div>
+      <div class="pa-grid-2" style="margin-bottom:10px;">
+        <button id="btnPlayManual" class="btn btn-cyan" style="padding:12px;" onclick="playManualAudio()">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+          Riproduci
+        </button>
+        <button id="btnStopAudio" class="btn btn-slate" style="padding:12px;" onclick="stopAudioPlayback()">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="5" y="5" width="14" height="14" rx="2"/></svg>
+          Stop Audio
+        </button>
+      </div>
+      <button class="btn btn-slate" style="width:100%;margin-bottom:10px;" onclick="previewAudioInBrowser()">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/></svg>
+        Anteprima nel Browser
       </button>
-      <button class="btn btn-red" style="justify-content:center;padding:12px;background:rgba(185,28,28,0.85);" onclick="triggerEmergency(4, true, 'Allarme: Evacuare l\'Istituto (Loop)')">
-        📢 Allarme: Evacuare l'Istituto (Loop fino a Stop)
-      </button>
-      <button class="btn btn-cyan" style="justify-content:center;padding:12px;font-weight:700;" onclick="stopAudioPlayback()">
-        ⏹ STOP IMMEDIATO ALLARME / AUDIO
+      <div id="audioLiveStatus" style="font-size:0.82rem;color:var(--muted);padding:8px 10px;border-radius:8px;background:#071022;border:1px solid rgba(255,255,255,0.06);">Stato audio: in attesa...</div>
+      <audio id="audioPreviewPlayer" style="display:none;"></audio>
+    </div>
+    <div style="border-top:1px solid rgba(255,255,255,0.08);padding-top:14px;margin-top:12px;">
+      <div class="form-group">
+        <label>Volume Audio PA: <strong id="audioVolumeVal">85</strong>%</label>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <input type="range" id="audioVolume" min="0" max="100" value="85" style="flex:1;" oninput="document.getElementById('audioVolumeVal').textContent=this.value">
+          <button class="btn btn-slate" onclick="saveAudioVolume()">Salva Vol.</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CARD 4: EMERGENZA & EVACUAZIONE (PA) -->
+  <div class="card" style="border-color:rgba(239,68,68,0.38);display:flex;flex-direction:column;justify-content:space-between;">
+    <div>
+      <h2 style="color:#fca5a5;">
+        <span class="card-title">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+          Emergenza &amp; Evacuazione
+        </span>
+        <span class="badge badge-err">PA</span>
+      </h2>
+      <p style="font-size:0.82rem;color:var(--muted);margin-bottom:14px;">
+        Comandi di emergenza con conferma anti-pressione accidentale sulla filodiffusione (senza rel&egrave;).
+      </p>
+      <div style="display:flex;flex-direction:column;gap:10px;">
+        <button class="btn btn-emerg-warn" onclick="triggerEmergency(3, false, 'Allarme 3 Squilli (3× Campanella 1)')">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+          <span>Allarme 3 Squilli (3&times; Campanella 1)</span>
+        </button>
+        <button class="btn btn-emerg-crit" onclick="triggerEmergency(4, true, 'Allarme: Evacuare l\'Istituto (Loop)')">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><line x1="22" y1="9" x2="22" y2="15"/></svg>
+          <span>Evacuazione Vocale (Loop fino a Stop)</span>
+        </button>
+      </div>
+    </div>
+    <div style="border-top:1px solid rgba(255,255,255,0.08);padding-top:14px;margin-top:14px;">
+      <button class="btn btn-slate" style="width:100%;" onclick="stopAudioPlayback()">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="5" y="5" width="14" height="14" rx="2"/></svg>
+        Stop Immediato Allarme / Audio
       </button>
     </div>
   </div>
 
-  <!-- GESTIONE FILE AUDIO WAV -->
-  <div class="card">
-    <h2><span class="icon">🎵</span> Gestione File Audio (.wav)</h2>
-    <p style="font-size:.82rem;color:var(--muted);margin-bottom:10px;">
-      File PCM 16-bit mono (16 kHz / 22 kHz) su LittleFS <code>/audio/</code>.
-    </p>
-    <div id="audioFilesList" style="font-size:.82rem;color:var(--muted);margin-bottom:12px;">Caricamento elenco file audio...</div>
-    <div class="form-group">
-      <label>Sostituisci / Carica file .wav personalizzato</label>
+  <!-- CARD 5: LIBRERIA TRACCE AUDIO (.WAV) -->
+  <div class="card" style="display:flex;flex-direction:column;justify-content:space-between;">
+    <div>
+      <h2>
+        <span class="card-title">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+          Libreria Tracce Audio (.WAV)
+        </span>
+      </h2>
+      <p style="font-size:0.8rem;color:var(--muted);margin-bottom:10px;">
+        Tracce integrate in Flash (<code>PROGMEM</code>) con override opzionale via upload <code>.wav</code> PCM 16-bit mono.
+      </p>
+      <div id="audioFilesList" style="font-size:0.82rem;color:var(--muted);margin-bottom:12px;">Verifica tracce audio in corso...</div>
+    </div>
+    <div class="form-group" style="border-top:1px solid rgba(255,255,255,0.08);padding-top:12px;">
+      <label>Sostituisci traccia .wav personalizzata</label>
       <select id="uploadAudioProfile" style="margin-bottom:8px;">
-        <option value="1">1 - bell_standard.wav (Campanella 1 / 3× Allarme)</option>
-        <option value="2">2 - bell_alt.wav (Campanella 2 Alternativa)</option>
-        <option value="4">4 - voice_evacuate.wav (Allarme Evacuazione)</option>
+        <option value="1">1 - bell_standard.wav (Campanella 1 / 3&times;)</option>
+        <option value="2">2 - bell_alt.wav (Campanella 2 Alt.)</option>
+        <option value="4">4 - voice_evacuate.wav (Evacuazione)</option>
       </select>
-      <input type="file" id="audioWavInput" accept=".wav,audio/wav" style="margin-bottom:8px;">
-      <button id="btnUploadWav" class="btn btn-cyan" onclick="uploadWavFile()">⬆️ Carica .WAV su LittleFS</button>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+        <input type="file" id="audioWavInput" accept=".wav,audio/wav" style="flex:1;min-width:150px;font-size:0.8rem;">
+        <button id="btnUploadWav" class="btn btn-slate" onclick="uploadWavFile()">Carica .WAV</button>
+      </div>
     </div>
   </div>
 
@@ -837,7 +895,6 @@ async function loadConfig() {
     document.getElementById('audioVolume').value = d.audio_volume;
     document.getElementById('audioVolumeVal').textContent = d.audio_volume;
   }
-  loadAudioList();
   document.getElementById('wifiSsid').value = d.wifi_ssid || '';
   renderSavedWifiList(d.wifi_networks || [], d.wifi_ssid || '');
   document.getElementById('chkStaticIp').checked = !!d.static_ip_enabled;
@@ -861,6 +918,7 @@ async function loadConfig() {
   updateLogoBadge(d.has_school_logo);
   scheduleData = d.schedule || [];
   renderSchedule();
+  await loadAudioList();
 }
 
 function updateLogoBadge(hasLogo) {
@@ -911,7 +969,7 @@ function renderAudioStatus(a) {
 async function playManualAudio() {
   const profile = parseInt(document.getElementById('manualAudioProfile').value, 10);
   const btn = document.getElementById('btnPlayManual');
-  if (btn) { btn.disabled = true; btn.textContent = '⏳ Avvio audio...'; }
+  if (btn) { btn.disabled = true; btn.textContent = '⏳ Avvio...'; }
   try {
     const r = await fetch('/api/audio-play', {
       method: 'POST',
@@ -924,7 +982,7 @@ async function playManualAudio() {
   } catch (e) {
     showToast('Errore di rete durante avvio audio.', true);
   } finally {
-    if (btn) { btn.disabled = false; btn.textContent = '🔊 RIPRODUCI / SUONA ORA'; }
+    if (btn) { btn.disabled = false; btn.textContent = 'Riproduci'; }
   }
 }
 

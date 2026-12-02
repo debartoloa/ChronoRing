@@ -5,6 +5,15 @@ Tutte le modifiche rilevanti al progetto **ChronoRing** sono documentate in ques
 Il formato è basato su [Keep a Changelog](https://keepachangelog.com/it/1.0.0/),
 e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.6.8] - 2026-12-02
+
+### Changed
+- **Riorganizzazione e restyling Dashboard Web (`WebServerHandler`)**:
+  - Layout bilanciato a **6 card simmetriche (3 × 2)** su desktop, eliminando la riga finale spaiata da 2 box su 3.
+  - Separata nettamente la card **Campanella Relè & Sospensione** (pulsante principale `SUONA CAMPANELLA (RELÈ)`, Sospensione Globale, Durata Impulso Relè) dalla card **Filodiffusione Audio (PA)** (traccia manuale, Riproduci/Stop, Anteprima Browser, Volume PA).
+  - Ridisegnata la card **Emergenza & Evacuazione (PA)** con titolo allineato, icone SVG minimali e gerarchia cromatica coerente (ambra avviso, rosso emergenza, slate neutro per Stop).
+  - Caricamento sequenziale di `/api/audio-list` al termine di `loadConfig()` per evitare errori di rete da richieste parallele su ESP32 senza PSRAM.
+
 ## [1.6.7] - 2026-12-02
 
 ### Changed

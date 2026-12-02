@@ -1,21 +1,21 @@
 {
-  "version": "1.6.7",
-  "release_notes": "Web UI Headless (WebServerHandler): nascosta automaticamente la card \"Personalizzazione Istituto & Risparmio Display\" (timeout schermo, spegnimento display, logo e nome in standby) sui dispositivi Headless (has_display =...",
+  "version": "1.6.8",
+  "release_notes": "Riorganizzazione e restyling Dashboard Web (WebServerHandler):",
   "targets": {
     "freenove_esp32s3_display": {
       "file": "chronoring_freenove_esp32s3_display.bin",
       "url": "https://raw.githubusercontent.com/debartoloa/ChronoRing/main/firmware/chronoring_freenove_esp32s3_display.bin",
-      "size": 1860160
+      "size": 1864544
     },
     "esp32_classic_headless": {
       "file": "chronoring_esp32_classic_headless.bin",
       "url": "https://raw.githubusercontent.com/debartoloa/ChronoRing/main/firmware/chronoring_esp32_classic_headless.bin",
-      "size": 1473072
+      "size": 1477456
     },
     "esp32_c3_headless": {
       "file": "chronoring_esp32c3_headless.bin",
       "url": "https://raw.githubusercontent.com/debartoloa/ChronoRing/main/firmware/chronoring_esp32c3_headless.bin",
-      "size": 1526816
+      "size": 1531200
     }
   }
 }
